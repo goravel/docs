@@ -2,7 +2,7 @@
 
 ## Server Requirements
 
-- Golang >= 1.25
+- Golang >= 1.26
 
 ## Installation
 
