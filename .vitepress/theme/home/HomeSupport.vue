@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from '../i18n'
 import { SUPPORT } from './config'
-import SupportMark from '../components/SupportMark.vue'
 import {
   SUPPORT_PLANS,
   SUPPORT_SHARED_LABEL,
@@ -44,10 +43,7 @@ const annualNote = (price: SupportPrice) =>
         <dl class="home-support-rows">
           <div v-for="row in SUPPORT_TIER_ROWS" :key="row.label" class="home-support-row">
             <dt class="g-label muted">{{ row.label }}</dt>
-            <dd v-if="typeof row.values[p] === 'boolean'" class="home-support-value">
-              <SupportMark :value="row.values[p] === true" />
-            </dd>
-            <dd v-else class="home-support-value">{{ text(row.values[p]) }}</dd>
+            <dd class="home-support-value">{{ text(row.values[p]) }}</dd>
           </div>
         </dl>
       </article>
@@ -55,10 +51,12 @@ const annualNote = (price: SupportPrice) =>
 
     <p class="home-support-shared">
       <span class="home-support-shared-title">{{ SUPPORT_SHARED_LABEL }}：</span>
-      <template v-for="(row, i) in SUPPORT_SHARED_ROWS" :key="row.label">
-        <span v-if="i > 0" class="home-support-shared-sep" aria-hidden="true">·</span>
-        <span>{{ sharedText(row) }}</span>
-      </template>
+      <span
+        v-for="row in SUPPORT_SHARED_ROWS"
+        :key="row.label"
+        class="home-support-shared-item"
+        >{{ sharedText(row) }}</span
+      >
     </p>
 
     <div class="g-actions">
@@ -158,8 +156,13 @@ const annualNote = (price: SupportPrice) =>
   color: var(--g-ink);
 }
 
-.home-support-shared-title,
-.home-support-shared-sep {
+.home-support-shared-title {
+  color: var(--g-grey);
+}
+
+.home-support-shared-item + .home-support-shared-item::before {
+  content: '·';
+  margin-right: 10px;
   color: var(--g-grey);
 }
 

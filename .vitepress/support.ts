@@ -76,7 +76,7 @@ export const SUPPORT_ROWS: SupportRow[] = [
   }
 ]
 
-// a shared row is the same in every plan, so the renderers read values[0]
 export const SUPPORT_TIER_ROWS = SUPPORT_ROWS.filter((row) => !row.shared)
 
+// a shared row is the same in every plan, so the renderers read values[0]
 export const SUPPORT_SHARED_ROWS = SUPPORT_ROWS.filter((row) => row.shared)
