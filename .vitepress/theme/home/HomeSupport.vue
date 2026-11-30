@@ -4,15 +4,22 @@ import { SUPPORT } from './config'
 import SupportMark from '../components/SupportMark.vue'
 import {
   SUPPORT_PLANS,
-  SUPPORT_ROWS,
+  SUPPORT_SHARED_LABEL,
+  SUPPORT_SHARED_ROWS,
+  SUPPORT_TIER_ROWS,
   supportDiscountLabel,
   type SupportPrice,
+  type SupportRow,
   type SupportValue
 } from '../../support'
 
 const { tr, link } = useI18n()
 
 const text = (v: SupportValue) => (typeof v === 'string' ? v : '')
+const sharedText = (row: SupportRow) => {
+  const [value] = row.values
+  return typeof value === 'boolean' ? row.label : `${value}${row.label}`
+}
 const annualNote = (price: SupportPrice) =>
   `${tr('Billed annually')} ${price.annual} · ${supportDiscountLabel(price)}`
 </script>
@@ -35,7 +42,7 @@ const annualNote = (price: SupportPrice) =>
         </p>
         <p class="home-support-annual">{{ annualNote(plan.price) }}</p>
         <dl class="home-support-rows">
-          <div v-for="row in SUPPORT_ROWS" :key="row.label" class="home-support-row">
+          <div v-for="row in SUPPORT_TIER_ROWS" :key="row.label" class="home-support-row">
             <dt class="g-label muted">{{ row.label }}</dt>
             <dd v-if="typeof row.values[p] === 'boolean'" class="home-support-value">
               <SupportMark :value="row.values[p] === true" />
@@ -45,6 +52,14 @@ const annualNote = (price: SupportPrice) =>
         </dl>
       </article>
     </div>
+
+    <p class="home-support-shared">
+      <span class="home-support-shared-title">{{ SUPPORT_SHARED_LABEL }}：</span>
+      <template v-for="(row, i) in SUPPORT_SHARED_ROWS" :key="row.label">
+        <span v-if="i > 0" class="home-support-shared-sep" aria-hidden="true">·</span>
+        <span>{{ sharedText(row) }}</span>
+      </template>
+    </p>
 
     <div class="g-actions">
       <a class="g-button" :href="link(SUPPORT.cta.link)">
@@ -130,6 +145,22 @@ const annualNote = (price: SupportPrice) =>
   font-size: 15px;
   line-height: 23px;
   color: var(--g-ink);
+}
+
+.home-support-shared {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  margin: 20px 0 0;
+  font-size: 15px;
+  line-height: 24px;
+  color: var(--g-ink);
+}
+
+.home-support-shared-title,
+.home-support-shared-sep {
+  color: var(--g-grey);
 }
 
 @media (max-width: 900px) {

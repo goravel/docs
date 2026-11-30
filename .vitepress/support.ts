@@ -3,6 +3,7 @@ export type SupportValue = string | boolean
 export interface SupportRow {
   label: string
   values: [SupportValue, SupportValue, SupportValue]
+  shared?: boolean
 }
 
 export interface SupportPrice {
@@ -20,6 +21,8 @@ export interface SupportPlan {
 export const SUPPORT_ITEM_LABEL = '服务项'
 
 export const SUPPORT_PRICE_LABEL = '价格'
+
+export const SUPPORT_SHARED_LABEL = '所有付费档位均包含'
 
 export const SUPPORT_PLANS: SupportPlan[] = [
   {
@@ -43,24 +46,37 @@ export const supportDiscountLabel = (price: SupportPrice) =>
 export const SUPPORT_ROWS: SupportRow[] = [
   {
     label: '支持范围',
-    values: ['1 个生产应用', '3 个生产应用', '不限']
+    values: ['1 个生产应用', '3 个生产应用', '10 个生产应用']
   },
   {
     label: '服务时段',
     values: ['5×8', '7×12', '7×24']
   },
   {
-    label: '首次响应',
-    values: ['2 小时', '2 小时', '2 小时']
+    label: '技术评审',
+    values: ['每年 1 次', '每年 3 次', '每年 6 次']
   },
   {
-    label: '技术评审',
+    label: '升级协助',
     values: ['每年 1 次', '每年 2 次', '每年 4 次']
   },
-  { label: '升级协助', values: ['每年 1 次', '每年 2 次', '每年 4 次'] },
-  { label: '加急补丁', values: [true, true, true] },
+  {
+    label: '首次响应',
+    values: ['2 小时内', '2 小时内', '2 小时内'],
+    shared: true
+  },
+  {
+    label: '加急补丁',
+    values: [true, true, true],
+    shared: true
+  },
   {
     label: '维护期延长',
     values: ['官方 12 个月', '+6 个月（共 18 个月）', '+12 个月（共 24 个月）']
   }
 ]
+
+// a shared row is the same in every plan, so the renderers read values[0]
+export const SUPPORT_TIER_ROWS = SUPPORT_ROWS.filter((row) => !row.shared)
+
+export const SUPPORT_SHARED_ROWS = SUPPORT_ROWS.filter((row) => row.shared)
