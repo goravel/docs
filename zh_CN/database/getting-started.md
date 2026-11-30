@@ -26,6 +26,47 @@
 | pool.conn_max_idletime | 连接最大空闲时间 |
 | pool.conn_max_lifetime | 连接最大生命周期 |
 
+### 缓存预处理语句
+
+可以在 `config/database.go` 已有的 `database` 配置顶层（与 `pool` 同级，而不是在某个连接中）添加 `prepare_stmt` 配置，按数据库连接缓存预处理语句，再次执行的查询会复用已准备好的语句，而不必重新准备。该功能默认关闭：
+
+```go
+// config/database.go
+package config
+
+import (
+  "goravel/app/facades"
+)
+
+func init() {
+  config := facades.Config()
+  config.Add("database", map[string]any{
+    // Keep your existing default, connections and pool keys here.
+    "prepare_stmt": map[string]any{
+      "enabled":  config.Env("DB_PREPARE_STMT", false),
+      "max_size": config.Env("DB_PREPARE_STMT_MAX_SIZE", 1000),
+      "ttl":      config.Env("DB_PREPARE_STMT_TTL", 3600),
+    },
+  })
+}
+```
+
+| 配置键                     | 描述                              |
+| ----------------------- | ------------------------------- |
+| `prepare_stmt.enabled`  | 缓存预处理语句，默认为 `false`             |
+| `prepare_stmt.max_size` | 每个连接缓存的最大语句数，超出时关闭最近最少使用的语句     |
+| `prepare_stmt.ttl`      | 缓存语句的存活秒数，到期后关闭                 |
+
+在 `.env` 中设置 `DB_PREPARE_STMT=true` 即可开启，然后重启应用：该配置在连接建立时读取。
+
+升级 Goravel 不会向已有的 `config/database.go` 添加此配置：请将上面的 `prepare_stmt` 配置复制到该文件中。
+
+缓存作用于通过 `facades.Orm()` 执行的查询，包括其查询构造器以及迁移中的 Schema 操作。通过 `facades.DB()` 执行的查询不会被缓存。当数据库驱动或数据库前的代理（例如事务池模式下的 PgBouncer）不支持跨查询的预处理语句时，请保持关闭。
+
+::: warning 修改表结构的迁移后需要重启
+缓存的语句保留了准备时的表结构。迁移新增、删除或修改了应用已经查询过的表的列之后，数据库可能会拒绝缓存的语句，直到语句过期或应用重启。例如 PostgreSQL 可能会报错 `cached plan must not change result type`。运行此类迁移后请重启应用。
+:::
+
 ### 读写分离
 
 有时候你可能会希望使用一个数据库连接来执行 `SELECT` 语句，而 `INSERT`、`UPDATE` 和 `DELETE` 语句则由另一个数据库连接来执行。 在 Goravel 中可以轻松实现读写分离。

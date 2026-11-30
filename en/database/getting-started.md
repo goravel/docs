@@ -26,6 +26,47 @@ You can configure the database connection pool in the configuration file to impr
 | pool.conn_max_idletime | Connection maximum idle time |
 | pool.conn_max_lifetime | Connection maximum lifetime  |
 
+### Caching Prepared Statements
+
+You may add the `prepare_stmt` map to the existing `database` configuration in `config/database.go`, at the top level next to `pool` rather than inside a connection, to cache prepared statements per database connection, so a query that runs again reuses its prepared statement instead of preparing it again. It is disabled by default:
+
+```go
+// config/database.go
+package config
+
+import (
+  "goravel/app/facades"
+)
+
+func init() {
+  config := facades.Config()
+  config.Add("database", map[string]any{
+    // Keep your existing default, connections and pool keys here.
+    "prepare_stmt": map[string]any{
+      "enabled":  config.Env("DB_PREPARE_STMT", false),
+      "max_size": config.Env("DB_PREPARE_STMT_MAX_SIZE", 1000),
+      "ttl":      config.Env("DB_PREPARE_STMT_TTL", 3600),
+    },
+  })
+}
+```
+
+| Configuration Key       | Description                                                                               |
+| ----------------------- | ----------------------------------------------------------------------------------------- |
+| `prepare_stmt.enabled`  | Cache prepared statements, `false` by default                                             |
+| `prepare_stmt.max_size` | Maximum cached statements per connection, the least recently used one is closed beyond it |
+| `prepare_stmt.ttl`      | Seconds a cached statement lives before it is closed                                      |
+
+Set `DB_PREPARE_STMT=true` in `.env` to enable it, then restart the application: the setting is read when a connection opens.
+
+Upgrading Goravel does not add this map to an existing `config/database.go`: copy the `prepare_stmt` map above into the file.
+
+The cache covers queries through `facades.Orm()`, including its query builder and the schema operations of migrations. Queries through `facades.DB()` are not cached. Keep the cache disabled when the database driver or a proxy in front of the database, such as PgBouncer in transaction pooling mode, does not support prepared statements across queries.
+
+::: warning Restart after migrations that change a table
+A cached statement keeps the table structure it was prepared with. After a migration adds, drops or changes a column of a table the application has already queried, the database can reject the cached statement until it expires or the application restarts. PostgreSQL, for example, can fail with `cached plan must not change result type`. Restart the application after running such a migration.
+:::
+
 ### Read-Write Splitting
 
 Sometimes you may want to use a database connection to execute `SELECT` statements, while `INSERT`, `UPDATE`, and `DELETE` statements are executed by another database connection. In Goravel, it is easy to implement read-write splitting.
