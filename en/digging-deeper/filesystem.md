@@ -19,6 +19,17 @@ Goravel's filesystem configuration file is located at `config/filesystems.go`. W
 You may configure as many disks as you like and may even have multiple disks that use the same driver.
 :::
 
+### Choosing The Default Disk
+
+The `FILESYSTEM_DISK` environment variable selects the disk that `facades.Storage()` uses. Without it, Goravel uses the `local` disk:
+
+```go
+// config/filesystems.go
+"default": config.Env("FILESYSTEM_DISK", "local"),
+```
+
+To use another disk by default, change `FILESYSTEM_DISK` in `.env`. You can still reach any disk with `facades.Storage().Disk("s3")`.
+
 ### The Local Driver
 
 When using the `local` driver, all file operations are relative to the `root` directory defined in your `filesystems` configuration file. By default, this value is set to the `storage/app` directory. Therefore, the following method would write to `storage/app/example.txt`:

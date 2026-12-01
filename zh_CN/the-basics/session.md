@@ -6,7 +6,14 @@ Session 使你可以在多个请求之间存储用户信息，为本质上无状
 
 ## Configuration
 
-`session` 配置文件位于 `config/session.go`。 默认驱动是 `file`，它会把 `session` 存储在 `storage/framework/sessions` 目录中。 Goravel 允许你通过实现 `contracts/session/driver` 接口来创建自定义 `session` 驱动。
+`session` 配置文件位于 `config/session.go`。 环境变量 `SESSION_DRIVER` 决定使用的驱动。 未设置时，Goravel 使用 `file` 驱动，它会把 `session` 存储在 `storage/framework/sessions` 目录中：
+
+```go
+// config/session.go
+"default": config.Env("SESSION_DRIVER", "file"),
+```
+
+切换驱动时，修改 `.env` 中的 `SESSION_DRIVER` 即可。 Goravel 允许你通过实现 `contracts/session/driver` 接口来创建自定义 `session` 驱动。
 
 ### 注册 Middleware
 

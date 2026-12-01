@@ -24,15 +24,29 @@ err := facades.Queue().Job(&jobs.Test{}, []queue.Arg{
 
 ## 驱动
 
-队列配置文件存储在 `config/queue.go` 中，可以在配置文件中设置不同的队列驱动。
+队列配置文件存储在 `config/queue.go` 中。 环境变量 `QUEUE_CONNECTION` 决定默认连接。 未设置时，Goravel 使用 `sync` 连接：
+
+```go
+// config/queue.go
+"default": config.Env("QUEUE_CONNECTION", "sync"),
+```
+
+切换连接时，修改 `.env` 中的 `QUEUE_CONNECTION` 即可。 安装队列驱动（例如 `database` 或 [goravel/redis](https://github.com/goravel/redis)）时，会在 `.env` 和 `.env.example` 中设置 `QUEUE_CONNECTION`。
 
 ### 同步驱动
 
-同步驱动是默认的驱动，它不会将任务推送到队列中，而是直接在当前进程中执行。
+未设置 `QUEUE_CONNECTION` 且未安装 `database` 驱动时，使用同步驱动。 它不会将任务推送到队列中，而是直接在当前进程中执行。
 
 ### 数据库驱动
 
 为使用 `database` 驱动，需要先创建一个数据库表来存储任务：[20210101000002_create_jobs_table.go](https://github.com/goravel/goravel/blob/master/database/migrations/20210101000002_create_jobs_table.go)。 该迁移文件默认在 `database/migrations` 目录下。
+
+使用 `package:install` 安装 `Queue` facade 并选择 `database` 驱动时，Goravel 会在 `.env` 和 `.env.example` 中设置 `QUEUE_CONNECTION=database`，并将 `config/queue.go` 中的默认值改为 `database`：
+
+```go
+// config/queue.go
+"default": config.Env("QUEUE_CONNECTION", "database"),
+```
 
 ### 自定义驱动
 

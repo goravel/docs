@@ -12,6 +12,24 @@ Goravel provides an expandable cache module that can be operated using `facades.
 
 Make all custom configurations in `config/cache.go`.
 
+### Choosing The Default Store
+
+The `CACHE_STORE` environment variable selects the store that `facades.Cache()` uses. Without it, Goravel uses the `memory` store:
+
+```go
+// config/cache.go
+"default": config.Env("CACHE_STORE", "memory"),
+```
+
+To switch stores, change the value in `.env`. No code change is needed:
+
+```shell
+# .env
+CACHE_STORE=redis
+```
+
+Installing a cache driver, such as [goravel/redis](https://github.com/goravel/redis), sets `CACHE_STORE` in `.env` and `.env.example`.
+
 ### Cache Key Prefix
 
 The `prefix` option is added in front of every key, so applications sharing one cache store do not collide. With the prefix `goravel_cache`, the key `users` is stored as `goravel_cache:users`. An empty prefix stores the key as is.

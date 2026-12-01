@@ -24,15 +24,29 @@ err := facades.Queue().Job(&jobs.Test{}, []queue.Arg{
 
 ## Driver
 
-The queue configuration file is stored in `config/queue.go`, and different queue drivers can be set in the configuration file.
+The queue configuration file is stored in `config/queue.go`. The `QUEUE_CONNECTION` environment variable selects the default connection. Without it, Goravel uses the `sync` connection:
+
+```go
+// config/queue.go
+"default": config.Env("QUEUE_CONNECTION", "sync"),
+```
+
+To switch connections, change `QUEUE_CONNECTION` in `.env`. Installing a queue driver, such as `database` or [goravel/redis](https://github.com/goravel/redis), sets `QUEUE_CONNECTION` in `.env` and `.env.example`.
 
 ### Sync Driver
 
-The sync driver is the default driver, it will not push tasks to the queue, but execute directly in the current process.
+The sync driver is used when `QUEUE_CONNECTION` is not set, unless you installed the `database` driver. It does not push tasks to the queue, but executes them directly in the current process.
 
 ### Database Driver
 
 To use the `database` driver, you need to create a database table to store tasks first: [20210101000002_create_jobs_table.go](https://github.com/goravel/goravel/blob/master/database/migrations/20210101000002_create_jobs_table.go). The migration file is located in the `database/migrations` directory by default.
+
+When you choose the `database` driver while installing the `Queue` facade with `package:install`, Goravel sets `QUEUE_CONNECTION=database` in `.env` and `.env.example`, and makes `database` the fallback in `config/queue.go`:
+
+```go
+// config/queue.go
+"default": config.Env("QUEUE_CONNECTION", "database"),
+```
 
 ### Custom Driver
 

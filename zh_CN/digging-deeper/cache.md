@@ -12,6 +12,24 @@ Goravel 提供了可拓展的缓存模块，该模块可以使用 `facades.Cache
 
 在 `config/cache.go` 中进行所有自定义配置。
 
+### 选择默认存储
+
+环境变量 `CACHE_STORE` 决定 `facades.Cache()` 使用的存储。 未设置时，Goravel 使用 `memory` 存储：
+
+```go
+// config/cache.go
+"default": config.Env("CACHE_STORE", "memory"),
+```
+
+切换存储时，只需修改 `.env` 中的值，无需修改代码：
+
+```shell
+# .env
+CACHE_STORE=redis
+```
+
+安装缓存驱动（例如 [goravel/redis](https://github.com/goravel/redis)）时，会在 `.env` 和 `.env.example` 中设置 `CACHE_STORE`。
+
 ### 缓存键前缀
 
 `prefix` 配置会添加到每个缓存键之前，避免多个应用共用同一缓存存储时发生键冲突。 前缀为 `goravel_cache` 时，键 `users` 会存储为 `goravel_cache:users`。 前缀为空时，键按原样存储。

@@ -6,7 +6,14 @@ Session enables you to store user information across multiple requests, providin
 
 ## Configuration
 
-The `session` configuration file is located at `config/session.go`. The default driver is `file`, which stores sessions in the `storage/framework/sessions` directory. Goravel allows you to create a custom `session` driver by implementing the `contracts/session/driver` interface.
+The `session` configuration file is located at `config/session.go`. The `SESSION_DRIVER` environment variable selects the driver. Without it, Goravel uses the `file` driver, which stores sessions in the `storage/framework/sessions` directory:
+
+```go
+// config/session.go
+"default": config.Env("SESSION_DRIVER", "file"),
+```
+
+To switch drivers, change `SESSION_DRIVER` in `.env`. Goravel allows you to create a custom `session` driver by implementing the `contracts/session/driver` interface.
 
 ### Register Middleware
 

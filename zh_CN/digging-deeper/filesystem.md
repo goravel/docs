@@ -19,6 +19,17 @@ Goravel 为使用本地文件系统、Amazon S3、Aliyun OSS、Tencent COS、Min
 你可以配置任意数量的磁盘，甚至可以添加多个使用相同驱动的磁盘。
 :::
 
+### 选择默认磁盘
+
+环境变量 `FILESYSTEM_DISK` 决定 `facades.Storage()` 使用的磁盘。 未设置时，Goravel 使用 `local` 磁盘：
+
+```go
+// config/filesystems.go
+"default": config.Env("FILESYSTEM_DISK", "local"),
+```
+
+如需默认使用其他磁盘，修改 `.env` 中的 `FILESYSTEM_DISK` 即可。 你仍然可以通过 `facades.Storage().Disk("s3")` 访问任意磁盘。
+
 ### 本地驱动
 
 使用 `local` 驱动时，所有文件操作都与 `filesystems` 配置文件中定义的 `root` 目录相关。 默认情况下，此值设置为 `storage/app` 目录。 因此，以下方法会把文件存储在 `storage/app/example.txt` 中：
