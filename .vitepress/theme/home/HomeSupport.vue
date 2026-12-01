@@ -14,7 +14,7 @@ const { tr, link } = useI18n()
 
 const text = (v: SupportValue) => (typeof v === 'string' ? v : '')
 const annualNote = (price: SupportPrice) =>
-  `${tr('Billed annually')} ${price.annual} · ${supportDiscountLabel(price)}`
+  `${tr('Billed annually')} ${tr(price.annual)} · ${supportDiscountLabel(price, tr)}`
 </script>
 
 <template>
@@ -27,20 +27,20 @@ const annualNote = (price: SupportPrice) =>
 
     <div class="home-support-plans">
       <article v-for="(plan, p) in SUPPORT_PLANS" :key="plan.name" class="home-support-plan">
-        <h3 class="g-h3">{{ plan.name }}</h3>
+        <h3 class="g-h3">{{ tr(plan.name) }}</h3>
         <span v-if="plan.featured" class="home-support-badge">{{ tr('Most popular') }}</span>
         <p class="home-support-price">
-          <strong>{{ plan.price.monthly }}</strong>
+          <strong>{{ tr(plan.price.monthly) }}</strong>
           <span class="g-label muted">{{ tr('per month') }}</span>
         </p>
         <p class="home-support-annual">{{ annualNote(plan.price) }}</p>
         <dl class="home-support-rows">
           <div v-for="row in SUPPORT_ROWS" :key="row.label" class="home-support-row">
-            <dt class="g-label muted">{{ row.label }}</dt>
+            <dt class="g-label muted">{{ tr(row.label) }}</dt>
             <dd v-if="typeof row.values[p] === 'boolean'" class="home-support-value">
               <SupportMark :value="row.values[p] === true" />
             </dd>
-            <dd v-else class="home-support-value">{{ text(row.values[p]) }}</dd>
+            <dd v-else class="home-support-value">{{ tr(text(row.values[p])) }}</dd>
           </div>
         </dl>
       </article>

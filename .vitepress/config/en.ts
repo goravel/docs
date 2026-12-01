@@ -15,6 +15,12 @@ export const config = defineConfig({
         items: sidebarPrologue()
       },
       {
+        text: 'Enterprise Support',
+        base: '/support/',
+        collapsed: true,
+        items: sidebarSupport()
+      },
+      {
         text: 'Upgrade',
         base: '/upgrade/',
         collapsed: true,
@@ -122,6 +128,11 @@ function nav(): DefaultTheme.NavItem[] {
       activeMatch: '^/getting-started/packages'
     },
     {
+      text: 'Enterprise Support',
+      link: '/support/enterprise',
+      activeMatch: '^/support/'
+    },
+    {
       text: 'Releases',
       link: '/prologue/releases',
       activeMatch: '^/(prologue/releases|upgrade/)'
@@ -183,6 +194,15 @@ function sidebarPrologue(): DefaultTheme.SidebarItem[] {
     {
       text: 'Privacy Policy',
       link: 'privacy'
+    }
+  ]
+}
+
+function sidebarSupport(): DefaultTheme.SidebarItem[] {
+  return [
+    {
+      text: 'Subscription',
+      link: 'enterprise'
     }
   ]
 }

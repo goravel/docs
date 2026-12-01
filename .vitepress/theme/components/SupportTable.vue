@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import SupportMark from './SupportMark.vue'
+import { useI18n } from '../i18n'
 import {
   SUPPORT_ITEM_LABEL,
   SUPPORT_PLANS,
@@ -9,33 +10,35 @@ import {
   type SupportPrice
 } from '../../support'
 
+const { tr } = useI18n()
+
 const annualNote = (price: SupportPrice) =>
-  `年付 ${price.annual}（${supportDiscountLabel(price)}）`
+  `${tr('Billed annually')} ${tr(price.annual)} (${supportDiscountLabel(price, tr)})`
 </script>
 
 <template>
   <table>
     <thead>
       <tr>
-        <th>{{ SUPPORT_ITEM_LABEL }}</th>
-        <th v-for="plan in SUPPORT_PLANS" :key="plan.name">{{ plan.name }}</th>
+        <th>{{ tr(SUPPORT_ITEM_LABEL) }}</th>
+        <th v-for="plan in SUPPORT_PLANS" :key="plan.name">{{ tr(plan.name) }}</th>
       </tr>
     </thead>
     <tbody>
       <tr class="support-price-row">
-        <td>{{ SUPPORT_PRICE_LABEL }}</td>
+        <td>{{ tr(SUPPORT_PRICE_LABEL) }}</td>
         <td v-for="plan in SUPPORT_PLANS" :key="`${plan.name}-price`">
-          <strong>{{ plan.price.monthly }}</strong> / 月
+          <strong>{{ tr(plan.price.monthly) }}</strong> {{ tr('per month') }}
           <span class="support-price-annual">
             {{ annualNote(plan.price) }}
           </span>
         </td>
       </tr>
       <tr v-for="row in SUPPORT_ROWS" :key="row.label">
-        <td>{{ row.label }}</td>
+        <td>{{ tr(row.label) }}</td>
         <td v-for="(value, i) in row.values" :key="i">
           <SupportMark v-if="typeof value === 'boolean'" :value="value" />
-          <template v-else>{{ value }}</template>
+          <template v-else>{{ tr(value) }}</template>
         </td>
       </tr>
     </tbody>
