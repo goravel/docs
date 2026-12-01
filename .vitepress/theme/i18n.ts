@@ -141,12 +141,12 @@ export function useI18n() {
   const currency = computed(() => (localeIndex.value === 'zh_CN' ? 'CNY' : 'USD'))
   const priceLocale = computed(() => (localeIndex.value === 'zh_CN' ? 'zh-CN' : 'en-US'))
 
-  const formatPrice = (amount: number) =>
+  const formatPrice = (amount: Record<'cny' | 'usd', number>) =>
     new Intl.NumberFormat(priceLocale.value, {
       style: 'currency',
       currency: currency.value,
       maximumFractionDigits: 0
-    }).format(amount)
+    }).format(localeIndex.value === 'zh_CN' ? amount.cny : amount.usd)
 
   // a docs path in the current language; links that leave the site pass through
   const link = (path: string) => (localeIndex.value === 'root' || !path.startsWith('/') ? path : `/${localeIndex.value}${path}`)

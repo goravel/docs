@@ -5,9 +5,14 @@ export interface SupportRow {
   values: [SupportValue, SupportValue, SupportValue]
 }
 
+export interface SupportAmount {
+  cny: number
+  usd: number
+}
+
 export interface SupportPrice {
-  monthly: number
-  annual: number
+  monthly: SupportAmount
+  annual: SupportAmount
   annualMonths: number
 }
 
@@ -26,16 +31,28 @@ export const SUPPORT_PRICE_LABEL = 'Price'
 export const SUPPORT_PLANS: SupportPlan[] = [
   {
     name: 'Priority',
-    price: { monthly: 1280, annual: 12800, annualMonths: 10 }
+    price: {
+      monthly: { cny: 1280, usd: 199 },
+      annual: { cny: 12800, usd: 1990 },
+      annualMonths: 10
+    }
   },
   {
     name: 'Production',
-    price: { monthly: 3980, annual: 39800, annualMonths: 10 },
+    price: {
+      monthly: { cny: 3980, usd: 599 },
+      annual: { cny: 39800, usd: 5990 },
+      annualMonths: 10
+    },
     featured: true
   },
   {
     name: 'Dedicated',
-    price: { monthly: 9980, annual: 99800, annualMonths: 10 }
+    price: {
+      monthly: { cny: 9980, usd: 1499 },
+      annual: { cny: 99800, usd: 14990 },
+      annualMonths: 10
+    }
   }
 ]
 
