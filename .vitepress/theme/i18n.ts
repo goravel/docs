@@ -107,12 +107,6 @@ const zh_CN: Dict = {
   Dedicated: '尊享专属',
   Save: '省',
   months: '个月',
-  '$1,280': '¥1,280',
-  '$3,980': '¥3,980',
-  '$9,980': '¥9,980',
-  '$12,800': '¥12,800',
-  '$39,800': '¥39,800',
-  '$99,800': '¥99,800',
   Coverage: '支持范围',
   '1 production app': '1 个生产应用',
   '3 production apps': '3 个生产应用',
@@ -144,6 +138,16 @@ export function useI18n() {
 
   const tr = (en: string) => dict.value[en] ?? en
 
+  const currency = computed(() => (localeIndex.value === 'zh_CN' ? 'CNY' : 'USD'))
+  const priceLocale = computed(() => (localeIndex.value === 'zh_CN' ? 'zh-CN' : 'en-US'))
+
+  const formatPrice = (amount: number) =>
+    new Intl.NumberFormat(priceLocale.value, {
+      style: 'currency',
+      currency: currency.value,
+      maximumFractionDigits: 0
+    }).format(amount)
+
   // a docs path in the current language; links that leave the site pass through
   const link = (path: string) => (localeIndex.value === 'root' || !path.startsWith('/') ? path : `/${localeIndex.value}${path}`)
 
@@ -156,5 +160,5 @@ export function useI18n() {
     }))
   )
 
-  return { tr, link, languages, currentLang }
+  return { tr, link, languages, currentLang, formatPrice }
 }

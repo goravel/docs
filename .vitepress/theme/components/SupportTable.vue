@@ -10,10 +10,10 @@ import {
   type SupportPrice
 } from '../../support'
 
-const { tr } = useI18n()
+const { tr, formatPrice } = useI18n()
 
 const annualNote = (price: SupportPrice) =>
-  `${tr('Billed annually')} ${tr(price.annual)} (${supportDiscountLabel(price, tr)})`
+  `${tr('Billed annually')} ${formatPrice(price.annual)} (${supportDiscountLabel(price, tr)})`
 </script>
 
 <template>
@@ -28,7 +28,7 @@ const annualNote = (price: SupportPrice) =>
       <tr class="support-price-row">
         <td>{{ tr(SUPPORT_PRICE_LABEL) }}</td>
         <td v-for="plan in SUPPORT_PLANS" :key="`${plan.name}-price`">
-          <strong>{{ tr(plan.price.monthly) }}</strong> {{ tr('per month') }}
+          <strong>{{ formatPrice(plan.price.monthly) }}</strong> {{ tr('per month') }}
           <span class="support-price-annual">
             {{ annualNote(plan.price) }}
           </span>

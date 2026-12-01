@@ -10,11 +10,11 @@ import {
   type SupportValue
 } from '../../support'
 
-const { tr, link } = useI18n()
+const { tr, link, formatPrice } = useI18n()
 
 const text = (v: SupportValue) => (typeof v === 'string' ? v : '')
 const annualNote = (price: SupportPrice) =>
-  `${tr('Billed annually')} ${tr(price.annual)} · ${supportDiscountLabel(price, tr)}`
+  `${tr('Billed annually')} ${formatPrice(price.annual)} · ${supportDiscountLabel(price, tr)}`
 </script>
 
 <template>
@@ -30,7 +30,7 @@ const annualNote = (price: SupportPrice) =>
         <h3 class="g-h3">{{ tr(plan.name) }}</h3>
         <span v-if="plan.featured" class="home-support-badge">{{ tr('Most popular') }}</span>
         <p class="home-support-price">
-          <strong>{{ tr(plan.price.monthly) }}</strong>
+          <strong>{{ formatPrice(plan.price.monthly) }}</strong>
           <span class="g-label muted">{{ tr('per month') }}</span>
         </p>
         <p class="home-support-annual">{{ annualNote(plan.price) }}</p>
