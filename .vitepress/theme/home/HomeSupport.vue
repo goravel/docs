@@ -1,24 +1,18 @@
 <script setup lang="ts">
 import { useI18n } from '../i18n'
 import { SUPPORT } from './config'
+import SupportMark from '../components/SupportMark.vue'
 import {
   SUPPORT_PLANS,
-  SUPPORT_SHARED_LABEL,
-  SUPPORT_SHARED_ROWS,
-  SUPPORT_TIER_ROWS,
+  SUPPORT_ROWS,
   supportDiscountLabel,
   type SupportPrice,
-  type SupportRow,
   type SupportValue
 } from '../../support'
 
 const { tr, link } = useI18n()
 
 const text = (v: SupportValue) => (typeof v === 'string' ? v : '')
-const sharedText = (row: SupportRow) => {
-  const [value] = row.values
-  return typeof value === 'boolean' ? row.label : `${value}${row.label}`
-}
 const annualNote = (price: SupportPrice) =>
   `${tr('Billed annually')} ${price.annual} · ${supportDiscountLabel(price)}`
 </script>
@@ -41,23 +35,16 @@ const annualNote = (price: SupportPrice) =>
         </p>
         <p class="home-support-annual">{{ annualNote(plan.price) }}</p>
         <dl class="home-support-rows">
-          <div v-for="row in SUPPORT_TIER_ROWS" :key="row.label" class="home-support-row">
+          <div v-for="row in SUPPORT_ROWS" :key="row.label" class="home-support-row">
             <dt class="g-label muted">{{ row.label }}</dt>
-            <dd class="home-support-value">{{ text(row.values[p]) }}</dd>
+            <dd v-if="typeof row.values[p] === 'boolean'" class="home-support-value">
+              <SupportMark :value="row.values[p] === true" />
+            </dd>
+            <dd v-else class="home-support-value">{{ text(row.values[p]) }}</dd>
           </div>
         </dl>
       </article>
     </div>
-
-    <p class="home-support-shared">
-      <span class="home-support-shared-title">{{ SUPPORT_SHARED_LABEL }}：</span>
-      <span
-        v-for="row in SUPPORT_SHARED_ROWS"
-        :key="row.label"
-        class="home-support-shared-item"
-        >{{ sharedText(row) }}</span
-      >
-    </p>
 
     <div class="g-actions">
       <a class="g-button" :href="link(SUPPORT.cta.link)">
@@ -143,27 +130,6 @@ const annualNote = (price: SupportPrice) =>
   font-size: 15px;
   line-height: 23px;
   color: var(--g-ink);
-}
-
-.home-support-shared {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 10px;
-  margin: 20px 0 0;
-  font-size: 15px;
-  line-height: 24px;
-  color: var(--g-ink);
-}
-
-.home-support-shared-title {
-  color: var(--g-grey);
-}
-
-.home-support-shared-item + .home-support-shared-item::before {
-  content: '·';
-  margin-right: 10px;
-  color: var(--g-grey);
 }
 
 @media (max-width: 900px) {
