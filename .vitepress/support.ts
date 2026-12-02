@@ -47,7 +47,7 @@ export const SUPPORT_WINDOWS: SupportWindow[] = [
   { start: 21, end: 23 }
 ]
 
-// the same two windows as each region sees them, so the caption follows the strip
+// the same windows written out per region; change these with SUPPORT_WINDOWS
 export const SUPPORT_COVERAGE: SupportCoverage[] = [
   { region: 'Asia-Pacific', hours: '10:00–16:00' },
   { region: 'Europe', hours: '14:00–16:00' },
