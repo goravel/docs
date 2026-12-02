@@ -1,11 +1,15 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useI18n } from '../i18n'
 import { SUPPORT } from './config'
 import { SUPPORT_PLAN, supportDiscountLabel } from '../../support'
 
 const { tr, link, formatPrice } = useI18n()
 
-const annualNote = `${tr('Billed annually')} ${formatPrice(SUPPORT_PLAN.price.annual)} · ${supportDiscountLabel(SUPPORT_PLAN.price, tr)}`
+const annualNote = computed(
+  () =>
+    `${tr('Billed annually')} ${formatPrice(SUPPORT_PLAN.price.annual)} · ${supportDiscountLabel(SUPPORT_PLAN.price, tr)}`
+)
 </script>
 
 <template>
@@ -26,7 +30,9 @@ const annualNote = `${tr('Billed annually')} ${formatPrice(SUPPORT_PLAN.price.an
       </div>
       <div class="home-support-cell">
         <p class="home-support-value">{{ tr('8 hours a day') }}</p>
-        <p class="home-support-note">10:00–16:00 / 21:00–23:00</p>
+        <p class="home-support-note">
+          {{ tr('Beijing time') }} 10:00–16:00 / 21:00–23:00
+        </p>
       </div>
       <div class="home-support-cell">
         <p class="home-support-value">{{ tr('2 per year') }}</p>

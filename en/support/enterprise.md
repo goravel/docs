@@ -30,7 +30,7 @@ The Goravel core framework stays free and open source under the MIT license. A s
 
 Each release gets official bug fixes for 12 months. See the [release notes](../prologue/releases.md). The subscription does not extend this period.
 
-## How to subscribe
+## How to subscribe {#how-to-subscribe}
 
 To subscribe or ask for details, join [Discord](https://discord.gg/cFc5csczzS), or scan the WeChat QR code.
 

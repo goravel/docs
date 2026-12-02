@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import SupportMark from './SupportMark.vue'
 import { useI18n } from '../i18n'
 import {
+  SUPPORT_COVERAGE,
   SUPPORT_PLAN,
   SUPPORT_ROWS,
   SUPPORT_WINDOWS,
@@ -65,8 +66,9 @@ const tickStyle = (t: number) => ({
         <span v-for="t in TICKS" :key="t" class="support-tick" :style="tickStyle(t)">{{ t }}</span>
       </div>
       <p class="support-coverage">
-        {{ tr('Asia-Pacific') }} 10:00–16:00 · {{ tr('Europe') }} 14:00–16:00 ·
-        {{ tr('US East') }} 08:00–10:00 / 09:00–11:00
+        <template v-for="(c, i) in SUPPORT_COVERAGE" :key="c.region">
+          <span v-if="i > 0"> · </span>{{ tr(c.region) }} {{ c.hours }}
+        </template>
       </p>
     </figure>
 
@@ -242,6 +244,11 @@ const tickStyle = (t: number) => ({
 
   .support-row dt {
     line-height: 18px;
+  }
+
+  .support-hours-head {
+    flex-direction: column;
+    gap: 2px;
   }
 }
 </style>

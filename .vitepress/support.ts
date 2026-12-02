@@ -26,6 +26,11 @@ export interface SupportWindow {
   end: number
 }
 
+export interface SupportCoverage {
+  region: string
+  hours: string
+}
+
 export type Translate = (text: string) => string
 
 export const SUPPORT_PLAN: SupportPlan = {
@@ -40,6 +45,13 @@ export const SUPPORT_PLAN: SupportPlan = {
 export const SUPPORT_WINDOWS: SupportWindow[] = [
   { start: 10, end: 16 },
   { start: 21, end: 23 }
+]
+
+// the same two windows as each region sees them, so the caption follows the strip
+export const SUPPORT_COVERAGE: SupportCoverage[] = [
+  { region: 'Asia-Pacific', hours: '10:00–16:00' },
+  { region: 'Europe', hours: '14:00–16:00' },
+  { region: 'US East', hours: '08:00–10:00 / 09:00–11:00' }
 ]
 
 export const supportDiscountLabel = (price: SupportPrice, tr: Translate) =>

@@ -104,6 +104,7 @@ const zh_CN: Dict = {
   'Enterprise Support': '企业支持',
   'Talk to us': '联系我们',
   'Support windows · Beijing time': '支持时段 · 北京时间',
+  'Beijing time': '北京时间',
   '8 hours a day': '每天 8 小时',
   'Asia-Pacific': '亚太',
   Europe: '欧洲',
