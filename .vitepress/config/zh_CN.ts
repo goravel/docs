@@ -172,7 +172,7 @@ function sidebarPrologue(): DefaultTheme.SidebarItem[] {
 }
 function sidebarSupport(): DefaultTheme.SidebarItem[] {
   return [{
-    text: "订阅服务",
+    text: "企业支持",
     link: 'enterprise'
   }];
 }

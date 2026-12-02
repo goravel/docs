@@ -15,7 +15,7 @@ export const config = defineConfig({
         items: sidebarPrologue()
       },
       {
-        text: 'Subscription Plans',
+        text: 'Support',
         base: '/support/',
         collapsed: true,
         items: sidebarSupport()
@@ -128,7 +128,7 @@ function nav(): DefaultTheme.NavItem[] {
       activeMatch: '^/getting-started/packages'
     },
     {
-      text: 'Subscription Plans',
+      text: 'Support',
       link: '/support/enterprise',
       activeMatch: '^/support/'
     },
@@ -201,7 +201,7 @@ function sidebarPrologue(): DefaultTheme.SidebarItem[] {
 function sidebarSupport(): DefaultTheme.SidebarItem[] {
   return [
     {
-      text: 'Subscription Plans',
+      text: 'Support',
       link: 'enterprise'
     }
   ]

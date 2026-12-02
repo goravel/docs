@@ -1,20 +1,11 @@
 <script setup lang="ts">
 import { useI18n } from '../i18n'
 import { SUPPORT } from './config'
-import SupportMark from '../components/SupportMark.vue'
-import {
-  SUPPORT_PLANS,
-  SUPPORT_ROWS,
-  supportDiscountLabel,
-  type SupportPrice,
-  type SupportValue
-} from '../../support'
+import { SUPPORT_PLAN, supportDiscountLabel } from '../../support'
 
 const { tr, link, formatPrice } = useI18n()
 
-const text = (v: SupportValue) => (typeof v === 'string' ? v : '')
-const annualNote = (price: SupportPrice) =>
-  `${tr('Billed annually')} ${formatPrice(price.annual)} · ${supportDiscountLabel(price, tr)}`
+const annualNote = `${tr('Billed annually')} ${formatPrice(SUPPORT_PLAN.price.annual)} · ${supportDiscountLabel(SUPPORT_PLAN.price, tr)}`
 </script>
 
 <template>
@@ -25,25 +16,26 @@ const annualNote = (price: SupportPrice) =>
       <p class="g-lead">{{ tr(SUPPORT.lead) }}</p>
     </header>
 
-    <div class="home-support-plans">
-      <article v-for="(plan, p) in SUPPORT_PLANS" :key="plan.name" class="home-support-plan">
-        <h3 class="g-h3">{{ tr(plan.name) }}</h3>
-        <span v-if="plan.featured" class="home-support-badge">{{ tr('Most popular') }}</span>
-        <p class="home-support-price">
-          <strong>{{ formatPrice(plan.price.monthly) }}</strong>
+    <div class="home-support-strip">
+      <div class="home-support-cell">
+        <p class="home-support-value">
+          <strong>{{ formatPrice(SUPPORT_PLAN.price.monthly) }}</strong>
           <span class="g-label muted">{{ tr('per month') }}</span>
         </p>
-        <p class="home-support-annual">{{ annualNote(plan.price) }}</p>
-        <dl class="home-support-rows">
-          <div v-for="row in SUPPORT_ROWS" :key="row.label" class="home-support-row">
-            <dt class="g-label muted">{{ tr(row.label) }}</dt>
-            <dd v-if="typeof row.values[p] === 'boolean'" class="home-support-value">
-              <SupportMark :value="row.values[p] === true" />
-            </dd>
-            <dd v-else class="home-support-value">{{ tr(text(row.values[p])) }}</dd>
-          </div>
-        </dl>
-      </article>
+        <p class="home-support-note">{{ annualNote }}</p>
+      </div>
+      <div class="home-support-cell">
+        <p class="home-support-value">{{ tr('8 hours a day') }}</p>
+        <p class="home-support-note">10:00–16:00 / 21:00–23:00</p>
+      </div>
+      <div class="home-support-cell">
+        <p class="home-support-value">{{ tr('2 per year') }}</p>
+        <p class="home-support-note">{{ tr('1 hour each') }}</p>
+      </div>
+      <div class="home-support-cell">
+        <p class="home-support-value">{{ tr('2 business hours') }}</p>
+        <p class="home-support-note">{{ tr('main window') }}</p>
+      </div>
     </div>
 
     <div class="g-actions">
@@ -59,86 +51,60 @@ const annualNote = (price: SupportPrice) =>
 </template>
 
 <style>
-.home-support-plans {
+.home-support-strip {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   margin-top: 56px;
   border-top: 1px solid var(--g-line);
   border-left: 1px solid var(--g-line);
 }
 
-.home-support-plan {
-  position: relative;
+.home-support-cell {
   display: flex;
   flex-direction: column;
+  gap: 8px;
   min-width: 0;
-  padding: 36px 28px 32px;
+  padding: 28px 24px;
   border-right: 1px solid var(--g-line);
   border-bottom: 1px solid var(--g-line);
 }
 
-.home-support-badge {
-  position: absolute;
-  top: 16px;
-  right: 16px;
-  padding: 3px 8px;
-  border: 1px solid var(--g-cyan);
-  border-radius: 999px;
-  font-size: 12px;
-  line-height: 18px;
-  color: var(--g-cyan-text);
-  background: var(--g-cyan-tint);
-}
-
-.home-support-price {
+.home-support-value {
   display: flex;
   align-items: baseline;
   gap: 6px;
-  margin: 18px 0 0;
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 500;
+  color: var(--g-ink);
 }
 
-.home-support-price strong {
+.home-support-value strong {
   font-size: 30px;
   line-height: 1.1;
   font-weight: 600;
   letter-spacing: -0.02em;
-  color: var(--g-ink);
 }
 
-.home-support-annual {
-  margin: 6px 0 0;
+.home-support-note {
   font-size: 13px;
   line-height: 20px;
   color: var(--g-grey);
 }
 
-.home-support-rows {
-  margin: 24px 0 0;
-  padding: 0;
-  border-top: 1px solid var(--g-line);
-}
-
-.home-support-row {
-  display: grid;
-  gap: 4px;
-  padding: 14px 0;
-  border-bottom: 1px solid var(--g-line);
-}
-
-.home-support-value {
-  margin: 0;
-  font-size: 15px;
-  line-height: 23px;
-  color: var(--g-ink);
-}
-
 @media (max-width: 900px) {
-  .home-support-plans {
+  .home-support-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .home-support-strip {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .home-support-plan {
-    padding: 28px 20px 32px;
+  .home-support-cell {
+    padding: 22px 20px;
   }
 }
 </style>
