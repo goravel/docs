@@ -1,15 +1,8 @@
 # 贡献指南
 
-Goravel 欢迎不同人才提供丰富多样的贡献，例如编码、翻译、文章、教程等。 完成两个 `Feature`（5 个 `Good First Issue` == 1 个 `Feature`）后，你将成为核心开发者。 之后每三个月至少完成一个 `Feature`，可以保持这个头衔。
+Goravel 会继续维护。我们会修复 Bug 并审阅 PR，也依然欢迎社区贡献新功能。
 
-让我们一起将 Goravel 变得更高效！
-
-## 奖励
-
-- 核心开发者将可以在未来从 Goravel 中获得收益；
-- 完成一个 `Feature`，即可获得 Goravel 官方 T-Shirt 一件，一个大版本发布周期中最多可获得 1 件；
-
-<p align="left"><img src="/t-shirt.jpg" width="500"></p>
+如需提交修改，请在 GitHub 上 [goravel](https://github.com/goravel) 组织下对应的仓库中发起 PR，例如框架对应 `goravel/framework`，文档对应 `goravel/docs`。
 
 ## 核心开发者
 

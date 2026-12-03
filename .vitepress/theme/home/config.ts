@@ -29,6 +29,10 @@ interface LiteStep {
 export const HERO = {
   title: ['Familiar structure.', 'Native Go.'],
   lead: 'Routing, an ORM, validation, queues, events and cache, in one framework.',
+  notice: {
+    text: 'Laravel for Go is now official, and Goravel stays maintained.',
+    link: '/getting-started/installation.html#project-status'
+  },
   cta: { text: 'Get started', link: '/getting-started/installation.html' },
   install: 'go install github.com/goravel/installer/goravel@latest'
 }
@@ -209,7 +213,7 @@ export const OPEN_SOURCE: { title: string; joins: Join[] } = {
       says: 'Questions and discussion',
       wechat: { label: 'WeChat group', src: '/wechat.jpg', alt: 'WeChat group QR code' }
     },
-    { title: 'Contribute', link: '/prologue/contributions.html', says: 'Features earn a T‑shirt' },
+    { title: 'Contribute', link: '/prologue/contributions.html', says: 'New features are reviewed' },
     {
       title: 'Sponsor',
       link: LINKS.openCollective,
