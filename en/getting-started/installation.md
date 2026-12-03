@@ -1,6 +1,6 @@
 # Installation
 
-## Project Status
+## Project Status {#project-status}
 
 Laravel has released [Laravel for Go](https://laravel.com/go). Goravel began as Laravel's structure for Go, so that goal is now met.
 

@@ -29,9 +29,8 @@ interface LiteStep {
 export const HERO = {
   title: ['Familiar structure.', 'Native Go.'],
   lead: 'Routing, an ORM, validation, queues, events and cache, in one framework.',
-  // the leading space joins this sentence to the `Laravel for Go` link in HomeHero.vue
   status:
-    ' now does what Goravel set out to do. Goravel continues with reviews, bug fixes and maintenance. Community features are still welcome.',
+    'now does what Goravel set out to do. Goravel continues with reviews, bug fixes and maintenance. Community features are still welcome.',
   laravelGo: LINKS.laravelGo,
   invite: 'If you like Goravel, you are welcome to maintain it with us.',
   cta: { text: 'Get started', link: '/getting-started/installation.html' },
@@ -214,7 +213,7 @@ export const OPEN_SOURCE: { title: string; joins: Join[] } = {
       says: 'Questions and discussion',
       wechat: { label: 'WeChat group', src: '/wechat.jpg', alt: 'WeChat group QR code' }
     },
-    { title: 'Contribute', link: '/prologue/contributions.html', says: 'Features earn a T‑shirt' },
+    { title: 'Contribute', link: '/prologue/contributions.html', says: 'New features are reviewed' },
     {
       title: 'Sponsor',
       link: LINKS.openCollective,

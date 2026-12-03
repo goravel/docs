@@ -28,9 +28,9 @@ const zh_CN: Dict = {
   'Routing, an ORM, validation, queues, events and cache, in one framework.':
     '路由、ORM、验证、队列、事件与缓存，尽在一个框架之中。',
   'Get started': '快速开始',
-  'Project status': '项目状态',
-  ' now does what Goravel set out to do. Goravel continues with reviews, bug fixes and maintenance. Community features are still welcome.':
-    ' 已实现 Goravel 最初的目标。Goravel 此后继续审阅 PR、修复 Bug 并进行维护。社区贡献的新功能依然欢迎。',
+  'Read the project status': '阅读项目状态',
+  'now does what Goravel set out to do. Goravel continues with reviews, bug fixes and maintenance. Community features are still welcome.':
+    '已实现 Goravel 最初的目标。Goravel 此后继续审阅 PR、修复 Bug 并进行维护。社区贡献的新功能依然欢迎。',
   'If you like Goravel, you are welcome to maintain it with us.': '如果你喜欢 Goravel，欢迎一起参与维护。',
   'Compare with Laravel': '与 Laravel 对比',
   'Start with the core.': '从核心开始。',
@@ -94,7 +94,7 @@ const zh_CN: Dict = {
   'Join Discord': '加入 Discord',
   'Questions and discussion': '提问与讨论',
   Sponsor: '赞助',
-  'Features earn a T‑shirt': '贡献功能可获得 T 恤'
+  'New features are reviewed': '新功能审阅后合并'
 }
 
 const DICTS: Record<string, Dict> = { zh_CN }

@@ -16,8 +16,8 @@ const whole = Object.fromEntries(PIECES.map((p) => [p.key, 'solid'])) as Record<
       <h1 class="g-display">{{ tr(HERO.title[0]) }}<br /><span class="light">{{ tr(HERO.title[1]) }}</span></h1>
       <p class="g-lead">{{ tr(HERO.lead) }}</p>
       <p class="home-status">
-        <a :href="HERO.laravelGo" target="_blank" rel="noreferrer">{{ tr('Laravel for Go') }}</a>{{ tr(HERO.status) }}
-        <a :href="link('/getting-started/installation.html#project-status')">{{ tr('Project status') }}</a>
+        <a :href="HERO.laravelGo" target="_blank" rel="noreferrer">{{ tr('Laravel for Go') }}</a> {{ tr(HERO.status) }}
+        <a :href="link('/getting-started/installation.html#project-status')">{{ tr('Read the project status') }}</a>
       </p>
       <p class="home-invite">{{ tr(HERO.invite) }}</p>
       <div class="g-actions">
