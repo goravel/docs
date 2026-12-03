@@ -132,6 +132,8 @@ ctx.Response().Stream(http.StatusCreated, func(w http.StreamWriter) error {
 })
 ```
 
+fiber 驱动会在后台 goroutine 中运行 writer，因此 writer 返回的错误会由驱动记录，而不是从 handler 返回。gin 驱动在请求中运行 writer，并从 `Render` 返回其错误。
+
 ## 重定向
 
 ```go

@@ -40,6 +40,78 @@ artisan make:controller DemoController
 ./artisan make:command user/SendEmails
 ```
 
+所有 `make:*` 命令都接受多个名称，用空格分隔：
+
+```shell
+./artisan make:controller UserController PostController
+./artisan make:middleware Auth CORS
+```
+
+每个名称都会像单独运行命令一样创建。某个名称失败（例如文件已存在）时会报告错误，剩余名称仍会继续处理。标志会应用到每个名称。
+
+有两个标志不能与多个名称一起使用，因为它们只描述一个文件：`make:model` 的 `--table` 和 `make:migration` 的 `--model`。
+
+### 命令钩子
+
+命令钩子可以在不修改 Artisan 命令的情况下，在命令前后运行代码。常见用途是在生产环境执行 `migrate` 前确认，以及为每个命令记录审计日志。
+
+钩子实现 `console.CommandHook`：
+
+```go
+package hooks
+
+import (
+  "github.com/goravel/framework/contracts/console"
+  "github.com/goravel/framework/contracts/console/command"
+
+  "goravel/app/facades"
+)
+
+type ConfirmMigrate struct{}
+
+func (r *ConfirmMigrate) Before(ctx console.Context) (bool, error) {
+  if facades.Config().GetString("app.env") != "production" {
+    return true, nil
+  }
+
+  return ctx.Confirm("Run migrations in production?"), nil
+}
+
+func (r *ConfirmMigrate) After(ctx console.Context, handleErr error) error {
+  return handleErr
+}
+
+func (r *ConfirmMigrate) Flags() []command.Flag {
+  return nil
+}
+```
+
+在 `bootstrap/app.go` 中通过 `WithCommandHooks` 注册钩子：
+
+```go
+func Boot() contractsfoundation.Application {
+  return foundation.Setup().
+    WithCommandHooks(func() map[string][]console.CommandHook {
+      return map[string][]console.CommandHook{
+        "migrate": {&hooks.ConfirmMigrate{}},
+        "make:*":  {&hooks.AuditLog{}},
+      }
+    }).
+    WithConfig(config.Boot).
+    Create()
+}
+```
+
+键是精确的命令签名（如 `migrate`）或 `*` 通配符（如 `make:*`）。`Before` 先运行；返回 `false` 或错误会跳过 `Handle` 和所有 `After`。`After` 最后运行并接收 `Handle` 的错误，其返回值会替换该错误。`Flags()` 会为每个匹配的命令添加标志。
+
+一步生成并注册钩子：
+
+```shell
+./artisan make:command-hook ConfirmMigrate --command=migrate
+```
+
+没有 `--command` 时，钩子会注册到 `*`。匹配顺序和标志冲突规则参见[接口定义](https://github.com/goravel/framework/blob/master/contracts/console/command.go)。
+
 ### 注册命令
 
 所有命令都应通过 `bootstrap/app.go` 文件中的 `WithCommands` 函数进行注册：

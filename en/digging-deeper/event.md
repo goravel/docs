@@ -8,28 +8,48 @@ Events serve as a great way to decouple various aspects of your application, as 
 
 ## Register Events & Listeners
 
-All events and listeners should be registered via the `WithEvents` function in the `bootstrap/app.go` file:
+Register listeners with `facades.Event().Listen()`. It accepts an event, a listener and returns an error when the registration can never fire:
 
 ```go
 func Boot() contractsfoundation.Application {
-	return foundation.Setup().
-		WithEvents(func() map[event.Event][]event.Listener {
-			return map[event.Event][]event.Listener{
-				events.NewOrderShipped(): {
-					listeners.NewSendShipmentNotification(),
-				},
-			}
-		}).
-		WithConfig(config.Boot).
-		Create()
+  return foundation.Setup().
+    WithCallback(func() {
+      if err := facades.Event().Listen(
+        &events.OrderShipped{},
+        listeners.NewSendShipmentNotification(),
+      ); err != nil {
+        panic(err)
+      }
+    }).
+    WithConfig(config.Boot).
+    Create()
 }
 ```
+
+The first argument may be a string event name, an event value, a slice of either, or a wildcard pattern. The listeners may be `event.Listener` values, `func(any, ...any) error` closures, or typed `func(*OrderShipped) error` closures:
+
+```go
+facades.Event().Listen("user.created", &listeners.SendWelcomeMail{})
+facades.Event().Listen("user.*", func(evt any, args ...any) error {
+  return nil
+})
+facades.Event().Listen(func(evt *events.UserCreated) error {
+  return nil
+})
+facades.Event().Listen([]string{"user.created", "user.updated"}, &listeners.AuditLogger{})
+```
+
+A typed closure resolves the event from its parameter type. It cannot be registered on another event or on a wildcard.
+
+`Listen` validates every event and listener before registering anything. A nil listener, a value listener, an empty signature or an unknown event returns an error.
+
+`WithEvents` and `facades.Event().Register()` still work but are deprecated. They can only register programmatic events and listeners, not string events, wildcards or closures.
 
 ### Generating Events & Listeners
 
 You can use the `make:event` and `make:listener` Artisan commands to generate individual events and listeners:
 
-```go
+```shell
 ./artisan make:event PodcastProcessed
 ./artisan make:event user/PodcastProcessed
 
@@ -39,23 +59,35 @@ You can use the `make:event` and `make:listener` Artisan commands to generate in
 
 ## Defining Events
 
-An event class is essentially a data container that holds the information related to the event, the `Handle` method of `event` passes in and returns the `[]event.Arg` structure, which can be used to process data. The processed data will then be passed on to all associated `listeners`. For example, let's assume an `app\events\OrderShipped` event:
+An event class is a data container that holds the information related to the event. A plain struct is enough:
+
+```go
+package events
+
+type OrderShipped struct {
+  OrderID int
+}
+```
+
+An event may implement `event.Event`. Its `Handle` method receives and returns `[]event.Arg`, and the processed arguments are passed to every listener:
 
 ```go
 package events
 
 import "github.com/goravel/framework/contracts/event"
 
-type OrderShipped struct {}
+type OrderShipped struct{}
 
 func (receiver *OrderShipped) Handle(args []event.Arg) ([]event.Arg, error) {
   return args, nil
 }
 ```
 
+The event name is the package path plus the type name, for example `github.com/acme/app/events.OrderShipped`. Two packages named `events` do not collide.
+
 ## Defining Listeners
 
-Next, let's take a look at the listener for our example event. Event listeners receive `[]event.Arg` of the event `Handle` method returns. Within the `Handle` method, you may perform any actions necessary to respond to the event:
+A listener receives the event name and the event data. It never receives the event object itself:
 
 ```go
 package listeners
@@ -64,7 +96,7 @@ import (
   "github.com/goravel/framework/contracts/event"
 )
 
-type SendShipmentNotification struct {}
+type SendShipmentNotification struct{}
 
 func (receiver *SendShipmentNotification) Signature() string {
   return "send_shipment_notification"
@@ -78,14 +110,18 @@ func (receiver *SendShipmentNotification) Queue(args ...any) event.Queue {
   }
 }
 
-func (receiver *SendShipmentNotification) Handle(args ...any) error {
+func (receiver *SendShipmentNotification) Handle(eventName string, args ...any) error {
   return nil
 }
 ```
 
+The event name is what a wildcard listener is matched against. The event object does not cross the queue: a queued listener runs in another process, so every value it needs must travel in `args`.
+
 ### Stopping The Propagation Of An Event
 
-Sometimes, you may wish to stop the propagation of an event to other listeners. You may do so by returning an error from your listener's `Handle` method.
+`Dispatch` runs every listener and collects their errors. Returning an error from `Handle` does not stop the remaining listeners. Inspect the result to see which ones failed.
+
+The deprecated `Job` keeps its fail-fast behaviour: it stops at the first listener error so the jobs behind it are not queued.
 
 ## Queued Event Listeners
 
@@ -98,13 +134,13 @@ package listeners
 
 func (receiver *SendShipmentNotification) Queue(args ...any) event.Queue {
   return event.Queue{
-    Enable:     false,
+    Enable:     true,
     Connection: "",
-    Queue:      "",
+    Queue:      "notifications",
   }
 }
 
-func (receiver *SendShipmentNotification) Handle(args ...any) error {
+func (receiver *SendShipmentNotification) Handle(eventName string, args ...any) error {
   name := args[0]
 
   return nil
@@ -117,7 +153,7 @@ When queued listeners are dispatched within database transactions, the queue may
 
 ## Dispatching Events
 
-We can dispatch Events by `facades.Event().Job().Dispatch()` method.
+Dispatch an event with `facades.Event().Dispatch()`, passing the optional payload:
 
 ```go
 package controllers
@@ -130,16 +166,37 @@ import (
   "goravel/app/facades"
 )
 
-type UserController struct {
-}
+type UserController struct{}
 
 func (r UserController) Show(ctx http.Context) {
-  err := facades.Event().Job(&events.OrderShipped{}, []event.Arg{
-    {Type: "string", Value: "Goravel"},
+  result := facades.Event().Dispatch(&events.OrderShipped{}, []event.Arg{
     {Type: "int", Value: 1},
-  }).Dispatch()
+  })
+
+  if result.Failed() {
+    // result.Error() joins every listener error.
+    facades.Log().Error(result.Error())
+  }
 }
 ```
+
+`event.Result` exposes `Failed()`, `Error()` and `Errors()`. `Error()` joins the errors of every failed listener; `Errors()` returns them one by one.
+
+The deprecated `facades.Event().Job(...).Dispatch()` still works and stops at the first error.
+
+## Wildcard Listeners
+
+A pattern such as `user.*` matches every event name that starts with `user.`. A wildcard listener receives the matched event name:
+
+```go
+facades.Event().Listen("user.*", func(evt any, args ...any) error {
+  facades.Log().Info(evt.(string))
+
+  return nil
+})
+```
+
+Overlapping patterns run in registration order. Exact listeners run before wildcard listeners.
 
 ## `event.Arg.Type` Supported Types
 
@@ -173,3 +230,7 @@ string
 []float64
 []string
 ```
+
+## Testing
+
+Use the Event fake to record dispatches instead of calling the listeners. See [Fakes](../testing/fakes.md#event).

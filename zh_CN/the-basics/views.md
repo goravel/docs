@@ -44,6 +44,8 @@ ctx.Response().View().Make("admin/profile.tmpl", map[string]any{
 })
 ```
 
+视图的名称是相对于视图根目录的路径，而不是文件名。没有 `define` 块的嵌套文件是 `admin/profile.tmpl`；`profile.tmpl` 不再匹配它。
+
 ### 使用第一个可用视图
 
 使用 `View` 的 `First` 方法，你可以使用给定数组视图中第一个存在的视图。 如果你的应用程序或开发的第三方包允许定制或覆盖视图，这会非常有用：
@@ -78,6 +80,46 @@ func (r *ServiceProvider) Boot(app foundation.Application) {
 渲染视图时，应用程序的 `resources/views` 目录具有优先权——用户可以在 `resources/views` 中创建同名文件来覆盖任何包视图。如果在此目录中未找到视图，则会按注册顺序在已注册的包视图目录中进行回退搜索。
 
 `Exists` 方法除了检查 `resources/views/` 外，也会检查已注册的包视图路径。
+
+### 内嵌视图
+
+包可以把视图嵌入二进制文件，并注册为文件系统：
+
+```go
+//go:embed views
+var views embed.FS
+
+func (r *ServiceProvider) Boot(app foundation.Application) {
+  facades.View().LoadViewsFromFS(views, "views")
+}
+```
+
+第二个参数是文件系统中的根目录。模板名称相对于它，所以 `layouts/app.tmpl` 来自 `views/layouts/app.tmpl`。传入 `"."` 使用整个文件系统。
+
+搜索顺序与上面相同：`resources/views`，然后是通过 `LoadViewsFrom` 注册的目录，最后是通过 `LoadViewsFromFS` 注册的文件系统，各自按注册顺序。
+
+## 在请求之外渲染视图
+
+`facades.View().Make()` 返回一个模板，可以在没有 HTTP 请求的情况下渲染为字符串：
+
+```go
+html, err := facades.View().Make("reports/show.tmpl", map[string]any{
+  "Title": "User report",
+}).With("User", user).Render()
+```
+
+`First()` 会从列表中返回第一个可以渲染的视图：
+
+```go
+html, err := facades.View().First([]string{
+  "pages/home.tmpl",
+  "pages/fallback.tmpl",
+}, map[string]any{
+  "Title": "Home",
+}).Render()
+```
+
+在请求之外渲染意味着 `csrf_token` 等请求绑定的值不可用。
 
 ## 向视图传递数据
 
@@ -117,9 +159,28 @@ func Boot() contractsfoundation.Application {
 3. 中间件将在表单提交时自动验证令牌。
    :::
 
-## 注册自定义分隔符和函数
+## 注册自定义函数和分隔符
 
-你可以在视图中注册自定义分隔符和函数，它们可以被注册在 `http.drivers.*.template` 配置中。
+在 `bootstrap/app.go` 中通过 `WithViewFuncs` 为应用注册模板函数。回调会在所有服务提供者启动后运行，因此可以使用 facade：
+
+```go
+func Boot() contractsfoundation.Application {
+  return foundation.Setup().
+    WithViewFuncs(func() template.FuncMap {
+      return template.FuncMap{
+        "upper": strings.ToUpper,
+      }
+    }).
+    WithConfig(config.Boot).
+    Create()
+}
+```
+
+包可以通过 `facades.View().AddFuncs()` 注册函数。后注册的函数会覆盖同名的先前函数，应用函数会覆盖包函数。
+
+自定义分隔符仍保留在驱动的 `template` 回调中，配置在 `http.drivers.*.template`。
+
+### 自定义分隔符
 
 对于 gin 驱动：
 
@@ -179,6 +240,10 @@ import (
 ## 自定义模板引擎
 
 你可以通过实现 gin 的 `render.HTMLRender` 接口或者 fiber 的 `fiber.Views` 接口来创建自己的自定义模板引擎。 在创建自定义引擎后，你可以将它注册到配置 `http.drivers.*.template` 。
+
+## 打包资源
+
+当视图需要加载 CSS 或 JavaScript 时，使用 [Vite](vite.md) 集成来构建和加载资源。
 
 ## 高级功能
 

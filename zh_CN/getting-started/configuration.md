@@ -55,6 +55,38 @@ facades.Config().GetInt("app.int", 1)
 facades.Config().GetBool("app.debug", true)
 ```
 
+其他常见值也有对应的类型化获取方法：
+
+```go
+facades.Config().GetInt64("reporting.timeout", 30)
+facades.Config().GetFloat64("reporting.threshold", 0.75)
+facades.Config().GetDuration("reporting.interval", time.Minute)
+facades.Config().GetTime("reporting.started_at", time.Now())
+facades.Config().GetStringSlice("reporting.queues", []string{"default"})
+facades.Config().GetIntSlice("reporting.retries", []int{1, 2, 3})
+facades.Config().GetStringMap("reporting.headers")
+facades.Config().GetStringMapString("reporting.headers")
+```
+
+使用 `GetTime` 读取字符串值时，会按 RFC 3339、`2006-01-02 15:04:05` 或 `2006-01-02` 解析。无法解析时返回零值时间。
+
+## 检查配置
+
+`Has` 判断路径是否有值。`Forget` 会隐藏路径及其下所有内容，直到再次调用 `Add`。`All` 返回整个配置的副本：
+
+```go
+if facades.Config().Has("reporting") {
+  facades.Config().Forget("reporting.threshold")
+  cfg := facades.Config().All()
+}
+```
+
+`All` 会复制嵌套的 map 和切片；struct 和指针则共享。
+
+## 模块配置
+
+`facades.Config().Module("blog")` 返回作用域为 `modules.blog` 的配置仓库，因此 `GetInt("per_page")` 读取的是 `modules.blog.per_page`。参见[模块](../architecture-concepts/modules.md#名称作用域)。
+
 ## 设置配置值
 
 ```go

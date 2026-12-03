@@ -37,6 +37,38 @@ facades.Schedule().Command("send:emails name").Daily(),
 
 When `app.debug` is `true`, the console will print all logs. Otherwise, only `error` level logs will be printed.
 
+### Task Hooks
+
+You may run code around a scheduled task with `Before`, `After`, `OnSuccess` and `OnFailure`:
+
+```go
+facades.Schedule().Command("reports:send").DailyAt("09:00").
+  Before(func() {
+    facades.Log().Info("sending reports")
+  }).
+  OnSuccess(func() {
+    facades.Log().Info("reports sent")
+  }).
+  OnFailure(func(err error) {
+    facades.Log().Error(err)
+  }).
+  After(func() {
+    facades.Log().Info("reports task finished")
+  })
+```
+
+`Before` callbacks run before the task. `After`, `OnSuccess` and `OnFailure` run afterwards in the order they were registered; each receives no argument except `OnFailure`, which receives the task's error. A panic in a `Before` callback stops the task and skips every other hook. A panic in a later callback is logged and the remaining callbacks still run.
+
+### Timezone
+
+A task may evaluate its cron expression in another timezone:
+
+```go
+facades.Schedule().Command("reports:send").DailyAt("09:00").Timezone("America/Santiago")
+```
+
+The value is an IANA timezone such as `America/Santiago` or `Asia/Shanghai`. Without it, the schedule uses the application timezone. A task with an unknown timezone is not registered.
+
 ### Schedule Frequency Options
 
 We've already seen a few examples of how you may configure a task to run at specified intervals. However, there are many more task schedule frequencies available to assign to tasks:
@@ -121,11 +153,21 @@ facades.Schedule().Call(func() {
 
 ## Running The Scheduler
 
-The scheduler will be run automatically when calling `Start()` in the `main.go` file. You can also run tasks manually :
+The scheduler is started automatically when calling `Start()` in the `main.go` file. It runs as a long-lived worker and is equivalent to `schedule:work`:
 
 ```shell
-./artisan schedule:run
+./artisan schedule:work
 ```
+
+For an external trigger that starts a short-lived process every minute, use `schedule:run`. It runs the events due in the current minute once and exits, with a non-zero status when an event fails:
+
+```shell
+* * * * * cd /app && ./main artisan schedule:run
+```
+
+`schedule:run` does not block. A deployment that used it as the long-running scheduler must switch to `schedule:work`.
+
+Both commands support `OnOneServer`, `SkipIfStillRunning`, `DelayIfStillRunning` and task hooks. `schedule:run` skips `@every` expressions longer than a minute because they have no fixed point in the current minute.
 
 ## View All Tasks
 

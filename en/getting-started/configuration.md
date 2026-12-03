@@ -56,6 +56,38 @@ facades.Config().GetInt("app.int", 1)
 facades.Config().GetBool("app.debug", true)
 ```
 
+Typed getters are also available for other common values:
+
+```go
+facades.Config().GetInt64("reporting.timeout", 30)
+facades.Config().GetFloat64("reporting.threshold", 0.75)
+facades.Config().GetDuration("reporting.interval", time.Minute)
+facades.Config().GetTime("reporting.started_at", time.Now())
+facades.Config().GetStringSlice("reporting.queues", []string{"default"})
+facades.Config().GetIntSlice("reporting.retries", []int{1, 2, 3})
+facades.Config().GetStringMap("reporting.headers")
+facades.Config().GetStringMapString("reporting.headers")
+```
+
+A string value read with `GetTime` is parsed as RFC 3339, `2006-01-02 15:04:05` or `2006-01-02`. An unparseable value returns the zero time.
+
+## Inspect Configuration
+
+`Has` reports whether a path has a value. `Forget` hides a path and everything under it until `Add` sets it again. `All` returns a copy of the whole configuration:
+
+```go
+if facades.Config().Has("reporting") {
+  facades.Config().Forget("reporting.threshold")
+  cfg := facades.Config().All()
+}
+```
+
+`All` copies nested maps and slices; structs and pointers are shared.
+
+## Module Configuration
+
+`facades.Config().Module("blog")` returns a repository scoped to `modules.blog`, so `GetInt("per_page")` reads `modules.blog.per_page`. See [Modules](../architecture-concepts/modules.md#name-scoping).
+
 ## Set Configuration
 
 ```go
