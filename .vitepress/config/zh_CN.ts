@@ -197,6 +197,9 @@ function sidebarBasic(): DefaultTheme.SidebarItem[] {
     text: "Vite",
     link: 'vite'
   }, {
+    text: "Inertia",
+    link: 'inertia'
+  }, {
     text: 'Grpc',
     link: 'grpc'
   }, {

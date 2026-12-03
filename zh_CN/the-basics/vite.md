@@ -111,6 +111,8 @@ func init() {
 }
 ```
 
+Inertia 应用有自己的入口和根模板，参见 [Inertia](inertia.md)。
+
 `inputs` 和 `assets` 用于没有视图通过 `{{ vite }}` 或 `{{ viteAsset }}` 调用的文件。插件会把它们与视图中找到的入口合并。
 
 `vite:inputs` 命令以 JSON 打印合并结果，也就是插件读取的内容：
