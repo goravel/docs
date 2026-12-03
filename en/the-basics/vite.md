@@ -111,6 +111,8 @@ func init() {
 }
 ```
 
+An Inertia app has its own entry point and root template; see [Inertia](inertia.md).
+
 `inputs` and `assets` are for files no view calls `{{ vite }}` or `{{ viteAsset }}` with. The plugin merges them with the entries it finds in your views.
 
 The `vite:inputs` command prints the merged result as JSON, which is what the plugin reads:

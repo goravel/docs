@@ -39,7 +39,7 @@ Goravel follows the structure of Laravel, so the concepts, the facades and most 
 | [Validation](../the-basics/validation.md) | `$request->validate([...])` | `ctx.Request().ValidateRequest(&storePost)` |
 | [View](../the-basics/views.md) | `view('welcome')` | `ctx.Response().View().Make("welcome.tmpl")` |
 | [Vite](../the-basics/vite.md) | `@vite('resources/js/app.js')` | `&#123;&#123; vite "resources/js/app.js" &#125;&#125;` |
-| [Inertia](../the-basics/vite.md#inertia) | `return Inertia::render('Welcome')` | `facades.Inertia().Render(ctx, "Welcome", nil)` |
+| [Inertia](../the-basics/inertia.md) | `return Inertia::render('Welcome')` | `facades.Inertia().Render(ctx, "Welcome", nil)` |
 | [Grpc](../the-basics/grpc.md) | <Brand laravel no /> Not built in | `facades.Grpc().Connect("user")` |
 | [Telemetry](../digging-deeper/telemetry.md) | <Brand laravel no /> Not built in | `facades.Telemetry().Tracer("app").Start(ctx, "order.process")` |
 | [Notifications](../digging-deeper/notifications.md) | `Notification::send($user, new OrderShipped())` | `facades.Notification().Send(user, &notifications.OrderShipped{})` |
