@@ -265,7 +265,7 @@ facades.Orm().Query().WithoutGlobalScopes("name").Get(&users)
 | CrossJoin                   | [Join 查询](#join-查询)           |
 | Cursor                      | [游标](#游标)                     |
 | Delete                      | [删除数据](#删除)                   |
-| Decrement                   | [Increment / Decrement](#increment--decrement) |
+| Decrement                   | [Increment / Decrement](#increment-decrement) |
 | Distinct                    | [过滤重复](#过滤重复)                 |
 | DoesntExist                 | [数据是否存在](#数据是否存在)             |
 | Driver                      | [获取当前驱动](#获取当前驱动)             |
@@ -295,7 +295,7 @@ facades.Orm().Query().WithoutGlobalScopes("name").Get(&users)
 | OrderBy                     | [排序](#排序)                     |
 | OrderByDesc                 | [排序](#排序)                     |
 | InRandomOrder               | [排序](#排序)                     |
-| Increment                   | [Increment / Decrement](#increment--decrement) |
+| Increment                   | [Increment / Decrement](#increment-decrement) |
 | OrWhere                     | [查询条件](#where-条件)             |
 | OrWhereNotIn                | [查询条件](#where-条件)             |
 | OrWhereNull                 | [查询条件](#where-条件)             |

@@ -115,6 +115,10 @@ function nav(): DefaultTheme.NavItem[] {
           link: 'https://www.goravel.dev/'
         },
         {
+          text: 'v1.18',
+          link: 'https://v118.goravel.dev/'
+        },
+        {
           text: 'v1.17',
           link: 'https://v117.goravel.dev/'
         },
