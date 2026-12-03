@@ -247,4 +247,4 @@ type Driver interface {
 }
 ```
 
-`Repository` 包含 `Get`、`Put`、`Forget`、`Flush`、`Remember` 以及其他数据操作。无法支持标签的驱动可以从 `Tags` 返回自身。完整方法列表参见[接口定义](https://github.com/goravel/framework/blob/master/contracts/cache/cache.go)。
+`Repository` 包含 `Get`、`Put`、`Forget`、`Flush`、`Remember` 以及其他数据操作。无法支持标签的驱动可以从 `Tags` 返回自身，但它没有标签隔离：对标签视图调用 `Flush()` 会清空整个存储。完整方法列表参见[接口定义](https://github.com/goravel/framework/blob/master/contracts/cache/cache.go)。

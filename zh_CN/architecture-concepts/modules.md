@@ -131,7 +131,7 @@ ctx.Response().View().Make("blog/index.tmpl", map[string]any{
 
 ## 在模块中生成文件
 
-给任意 `make:*` 命令传入 `--module`，文件会写入模块而不是应用：
+给用于生成文件的 `make:*` 命令传入 `--module`，文件会写入模块而不是应用。`make:module` 和 `make:package` 不定义该标志：
 
 ```shell
 ./artisan make:controller PostController --module=blog

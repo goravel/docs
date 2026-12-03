@@ -131,7 +131,7 @@ ctx.Response().View().Make("blog/index.tmpl", map[string]any{
 
 ## Scaffolding Into A Module
 
-Pass `--module` to any `make:*` command to write the file into a module instead of the application:
+Pass `--module` to a scaffolding `make:*` command to write the file into a module instead of the application. `make:module` and `make:package` do not define the flag:
 
 ```shell
 ./artisan make:controller PostController --module=blog

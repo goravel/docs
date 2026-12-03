@@ -119,7 +119,7 @@ The `vite:inputs` command prints the merged result as JSON, which is what the pl
 ./artisan vite:inputs
 ```
 
-The command is useful for builds that cannot run the application, and for checking what the plugin will build.
+For a build that cannot run the application, save the command output and pass it to the plugin's `discovered` option. The command also shows what the plugin will build.
 
 ## Aliases
 

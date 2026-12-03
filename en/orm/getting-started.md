@@ -263,7 +263,7 @@ facades.Orm().Query().WithoutGlobalScopes("name").Get(&users)
 | CrossJoin                   | [Join](#join)                                                                 |
 | Cursor                      | [Cursor](#cursor)                                                             |
 | Delete                      | [Delete](#delete)                                                             |
-| Decrement                   | [Increment / Decrement](#increment--decrement)                                |
+| Decrement                   | [Increment / Decrement](#increment-decrement)                                |
 | Distinct                    | [Filter Repetition](#filter-repetition)                                       |
 | DoesntExist                 | [Exists](#exists)                                                             |
 | Driver                      | [Get Driver](#get-driver)                                                     |
@@ -293,7 +293,7 @@ facades.Orm().Query().WithoutGlobalScopes("name").Get(&users)
 | OrderBy                     | [Order](#order)                                                               |
 | OrderByDesc                 | [Order](#order)                                                               |
 | InRandomOrder               | [Order](#order)                                                               |
-| Increment                   | [Increment / Decrement](#increment--decrement)                                |
+| Increment                   | [Increment / Decrement](#increment-decrement)                                |
 | OrWhere                     | [OrWhere](#where)                                                             |
 | OrWhereNotIn                | [OrWhereNotIn](#where)                                                        |
 | OrWhereNull                 | [OrWhereNull](#where)                                                         |

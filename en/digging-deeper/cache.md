@@ -247,4 +247,4 @@ type Driver interface {
 }
 ```
 
-`Repository` holds `Get`, `Put`, `Forget`, `Flush`, `Remember` and the other item operations. A driver that cannot support tags can return itself from `Tags`. See the [contract](https://github.com/goravel/framework/blob/master/contracts/cache/cache.go) for the full method list.
+`Repository` holds `Get`, `Put`, `Forget`, `Flush`, `Remember` and the other item operations. A driver that cannot support tags can return itself from `Tags`, but it has no tag isolation: `Flush()` on a tagged view clears the whole store. See the [contract](https://github.com/goravel/framework/blob/master/contracts/cache/cache.go) for the full method list.
