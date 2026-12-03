@@ -15,6 +15,11 @@ const whole = Object.fromEntries(PIECES.map((p) => [p.key, 'solid'])) as Record<
     <div>
       <h1 class="g-display">{{ tr(HERO.title[0]) }}<br /><span class="light">{{ tr(HERO.title[1]) }}</span></h1>
       <p class="g-lead">{{ tr(HERO.lead) }}</p>
+      <p class="home-status">
+        <a :href="HERO.laravelGo" target="_blank" rel="noreferrer">{{ tr('Laravel for Go') }}</a>{{ tr(HERO.status) }}
+        <a :href="link('/getting-started/installation.html#project-status')">{{ tr('Project status') }}</a>
+      </p>
+      <p class="home-invite">{{ tr(HERO.invite) }}</p>
       <div class="g-actions">
         <a class="g-button" :href="link(HERO.cta.link)">
           {{ tr(HERO.cta.text) }}
@@ -57,6 +62,24 @@ const whole = Object.fromEntries(PIECES.map((p) => [p.key, 'solid'])) as Record<
   margin-top: 28px;
   font-size: 19px;
   line-height: 32px;
+}
+
+.home-status {
+  margin-top: 18px;
+  font-size: 15px;
+  line-height: 24px;
+  color: var(--g-grey);
+}
+
+.home-status a {
+  color: var(--g-cyan-text);
+}
+
+.home-invite {
+  margin-top: 10px;
+  font-size: 15px;
+  line-height: 24px;
+  color: var(--g-ink);
 }
 
 .home-hero-art {

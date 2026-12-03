@@ -2,9 +2,11 @@
 
 ## Versioning Scheme
 
-Goravel releases are released every half of year (~Q1 and ~Q3), while patch releases may be released as often as every week. Patch releases should never contain breaking changes.
+Goravel 1.19 ships in Q1 2027, the last release on the half-year schedule (~Q1 and ~Q3). Versions after 1.19 have no fixed release date. Patch releases may be released as often as every week. Patch releases should never contain breaking changes.
 
 ## Support Policy
+
+Goravel provides limited support. Pull requests are reviewed, bugs are fixed and maintenance work continues. New features come from the community and are merged after review.
 
 For all Goravel releases, bug fixes are provided for 12 months.
 
