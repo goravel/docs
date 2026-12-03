@@ -111,7 +111,7 @@ function nav(): DefaultTheme.NavItem[] {
       text: 'Versions',
       items: [
         {
-          text: 'v1.18 (Latest)',
+          text: 'v1.19 (Latest)',
           link: 'https://www.goravel.dev/'
         },
         {
@@ -213,6 +213,10 @@ function sidebarFoundation(): DefaultTheme.SidebarItem[] {
       link: 'service-providers'
     },
     {
+      text: 'Modules',
+      link: 'modules'
+    },
+    {
       text: 'Facades',
       link: 'facades'
     }
@@ -244,6 +248,10 @@ function sidebarBasic(): DefaultTheme.SidebarItem[] {
     {
       text: 'Views',
       link: 'views'
+    },
+    {
+      text: 'Vite',
+      link: 'vite'
     },
     {
       text: 'Grpc',
@@ -426,6 +434,10 @@ function sidebarTesting(): DefaultTheme.SidebarItem[] {
     {
       text: 'Mock',
       link: 'mock'
+    },
+    {
+      text: 'Fakes',
+      link: 'fakes'
     }
   ]
 }

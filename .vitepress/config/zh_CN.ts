@@ -91,7 +91,7 @@ function nav(): DefaultTheme.NavItem[] {
   }, {
     text: "版本",
     items: [{
-      text: "v1.18 (最新)",
+      text: "v1.19 (最新)",
       link: 'https://www.goravel.dev/'
     }, {
       text: "v1.17",
@@ -140,6 +140,9 @@ function sidebarPrologue(): DefaultTheme.SidebarItem[] {
 }
 function sidebarUpgrade(): DefaultTheme.SidebarItem[] {
   return [{
+    text: "从 v1.18 升级到 v1.19",
+    link: 'v1.19'
+  }, {
     text: "从 v1.17 升级到 v1.18",
     link: 'v1.18'
   }, {
@@ -160,6 +163,9 @@ function sidebarFoundation(): DefaultTheme.SidebarItem[] {
   }, {
     text: "服务提供者",
     link: 'service-providers'
+  }, {
+    text: "模块",
+    link: 'modules'
   }, {
     text: 'Facades',
     link: 'facades'
@@ -185,6 +191,9 @@ function sidebarBasic(): DefaultTheme.SidebarItem[] {
     text: "视图",
     link: 'views'
   }, {
+    text: "Vite",
+    link: 'vite'
+  }, {
     text: 'Grpc',
     link: 'grpc'
   }, {
@@ -209,11 +218,17 @@ function sidebarAdvanced(): DefaultTheme.SidebarItem[] {
     text: "事件",
     link: 'event'
   }, {
+    text: "广播",
+    link: 'broadcasting'
+  }, {
     text: "文件存储",
     link: 'filesystem'
   }, {
     text: "邮件",
     link: 'mail'
+  }, {
+    text: "通知",
+    link: 'notifications'
   }, {
     text: "队列",
     link: 'queues'
@@ -307,5 +322,8 @@ function sidebarTesting(): DefaultTheme.SidebarItem[] {
   }, {
     text: "模拟",
     link: 'mock'
+  }, {
+    text: "伪对象",
+    link: 'fakes'
   }];
 }

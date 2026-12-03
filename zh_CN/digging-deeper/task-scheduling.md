@@ -39,6 +39,38 @@ facades.Schedule().Command("send:emails name").Daily(),
 
 当 `app.debug` 为 `true` 时，控制台将打印所有日志。 否则，只打印 `error` 级别日志。
 
+### 任务钩子
+
+你可以使用 `Before`、`After`、`OnSuccess` 和 `OnFailure` 在调度任务前后运行代码：
+
+```go
+facades.Schedule().Command("reports:send").DailyAt("09:00").
+  Before(func() {
+    facades.Log().Info("sending reports")
+  }).
+  OnSuccess(func() {
+    facades.Log().Info("reports sent")
+  }).
+  OnFailure(func(err error) {
+    facades.Log().Error(err)
+  }).
+  After(func() {
+    facades.Log().Info("reports task finished")
+  })
+```
+
+`Before` 回调在任务之前运行。`After`、`OnSuccess` 和 `OnFailure` 在任务之后按注册顺序运行；除 `OnFailure` 接收任务的错误外，其余回调不接收参数。`Before` 回调发生 panic 会停止任务并跳过其他所有钩子。后续回调发生 panic 会被记录，剩余回调仍会运行。
+
+### 时区
+
+任务可以在另一个时区中计算 cron 表达式：
+
+```go
+facades.Schedule().Command("reports:send").DailyAt("09:00").Timezone("America/Santiago")
+```
+
+该值是 IANA 时区，例如 `America/Santiago` 或 `Asia/Shanghai`。未设置时，调度使用应用时区。未知时区的任务不会被注册。
+
 ### 调度频率选项
 
 我们已经看到了几个如何设置任务在指定时间间隔运行的例子。 不仅如此，你还有更多的任务调度频率可选：
@@ -121,11 +153,21 @@ facades.Schedule().Call(func() {
 
 ## 运行调度程序
 
-调度器将在 `main.go` 文件中调用 `Start()` 时自动运行。 你也可以手动运行任务：
+当在 `main.go` 文件中调用 `Start()` 时，调度器会自动启动。它作为长期运行的工作器运行，等同于 `schedule:work`：
 
 ```shell
-./artisan schedule:run
+./artisan schedule:work
 ```
+
+如果需要外部触发器每分钟启动一个短生命周期进程，请使用 `schedule:run`。它只运行当前分钟到期的任务一次然后退出，任务失败时返回非零状态：
+
+```shell
+* * * * * cd /app && ./main artisan schedule:run
+```
+
+`schedule:run` 不会阻塞。曾经把它当作长期运行调度器的部署必须改用 `schedule:work`。
+
+两个命令都支持 `OnOneServer`、`SkipIfStillRunning`、`DelayIfStillRunning` 和任务钩子。`schedule:run` 会跳过超过一分钟的 `@every` 表达式，因为它们没有当前分钟内的固定触发点。
 
 ## 查看所有任务
 

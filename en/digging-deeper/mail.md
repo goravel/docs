@@ -218,3 +218,7 @@ You can also register custom template engines in the configuration:
     },
 }
 ```
+
+## Testing
+
+Use the Mail fake to record sent and queued mail instead of delivering it. See [Fakes](../testing/fakes.md#mail).

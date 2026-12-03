@@ -42,6 +42,78 @@ You can use the `make:command` command to create a new command in the `app/conso
 ./artisan make:command user/SendEmails
 ```
 
+Every `make:*` command accepts more than one name. Pass them separated by spaces:
+
+```shell
+./artisan make:controller UserController PostController
+./artisan make:middleware Auth CORS
+```
+
+Each name is created as if the command ran on its own. A name that fails, for example because the file exists, is reported and the remaining names are still processed. The flags apply to every name.
+
+Two flags cannot be combined with multiple names because they describe one file: `--table` on `make:model` and `--model` on `make:migration`.
+
+### Command Hooks
+
+Command hooks run code before and after an Artisan command without changing it. Typical uses are a production confirmation for `migrate` and an audit log for every command.
+
+A hook implements `console.CommandHook`:
+
+```go
+package hooks
+
+import (
+  "github.com/goravel/framework/contracts/console"
+  "github.com/goravel/framework/contracts/console/command"
+
+  "goravel/app/facades"
+)
+
+type ConfirmMigrate struct{}
+
+func (r *ConfirmMigrate) Before(ctx console.Context) (bool, error) {
+  if facades.Config().GetString("app.env") != "production" {
+    return true, nil
+  }
+
+  return ctx.Confirm("Run migrations in production?"), nil
+}
+
+func (r *ConfirmMigrate) After(ctx console.Context, handleErr error) error {
+  return handleErr
+}
+
+func (r *ConfirmMigrate) Flags() []command.Flag {
+  return nil
+}
+```
+
+Register hooks in `bootstrap/app.go` with `WithCommandHooks`:
+
+```go
+func Boot() contractsfoundation.Application {
+  return foundation.Setup().
+    WithCommandHooks(func() map[string][]console.CommandHook {
+      return map[string][]console.CommandHook{
+        "migrate": {&hooks.ConfirmMigrate{}},
+        "make:*":  {&hooks.AuditLog{}},
+      }
+    }).
+    WithConfig(config.Boot).
+    Create()
+}
+```
+
+A key is an exact command signature such as `migrate` or a `*` glob such as `make:*`. `Before` runs first; returning `false` or an error skips `Handle` and every `After`. `After` runs last and receives the error from `Handle`; the value it returns replaces that error. `Flags()` adds flags to every matching command.
+
+Generate a hook and register it in one step:
+
+```shell
+./artisan make:command-hook ConfirmMigrate --command=migrate
+```
+
+Without `--command`, the hook is registered for `*`. The [contract](https://github.com/goravel/framework/blob/master/contracts/console/command.go) covers the matching order and flag conflict rules.
+
 ### Register Commands
 
 All commands should be registered via the `WithCommands` function in the `bootstrap/app.go` file:

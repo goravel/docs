@@ -77,6 +77,21 @@ func (s *ExampleTestSuite) TestIndex() {
 }
 ```
 
+## Fakes
+
+For code with outbound effects, fake the facade instead of using the real service. A fake records what would have happened, so the test asserts on the record:
+
+```go
+fake := facades.Mail().Fake()
+t.Cleanup(fake.Reset)
+
+// Run the code under test...
+
+s.True(fake.AssertSentCount(1))
+```
+
+The Mail, Queue, Event, Notification and Storage facades all support `Fake()`. See [Fakes](fakes.md) for each one.
+
 ## Database Testing
 
 Goravel model factories and Seeders can easily create test database records for the application's model.

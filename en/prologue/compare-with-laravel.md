@@ -34,6 +34,7 @@ Goravel is heavily inspired by the Laravel framework, aiming to bring similar el
 | [Testing](https://www.goravel.dev/testing/getting-started.html) | ✅ | ✅ | |
 | [Validation](https://www.goravel.dev/the-basics/validation.html) | ✅ | ✅ | ctx.Request().ValidateRequest() <br> $request->validate() |
 | [View](https://www.goravel.dev/the-basics/views.html) | ✅ | ✅ | ctx.Response().View().Make("welcome.tmpl") <br> view('welcome') |
+| [Vite](https://www.goravel.dev/the-basics/vite.html) | ✅ | ✅ | &#123;&#123; vite "resources/js/app.js" &#125;&#125; <br> @vite('resources/js/app.js') |
 | [Notifications](https://www.goravel.dev/digging-deeper/notifications.html) | ✅ | ✅ | facades.Notification().Send(user, &notifications.OrderShipped{}) <br> Notification::send($user, new OrderShipped()) |
 | [Broadcasting](https://www.goravel.dev/digging-deeper/broadcasting.html) | ✅ | ✅ | facades.Broadcast().Channel("channel", ...) <br> Broadcast::channel('channel', ...) |
 | Inertia | ✅ | ✅ | |

@@ -130,6 +130,33 @@ You can use the `Flush` method to clear all caches:
 bool := facades.Cache().Flush()
 ```
 
+## Cache Tags
+
+Cache tags let you group related items and flush the group without clearing the whole store:
+
+```go
+cache := facades.Cache().Tags("reports", "daily")
+
+err := cache.Put("summary", reports, 10*time.Minute)
+value := cache.Get("summary")
+
+// Removes every item stored under any of the tags.
+cache.Flush()
+```
+
+An item is reachable only through the same tags in the same order. `Tags("reports", "daily")` and `Tags("daily", "reports")` are different namespaces:
+
+```go
+facades.Cache().Tags("reports", "daily").Put("summary", reports, 10*time.Minute)
+
+// nil: stored under another tag order.
+facades.Cache().Tags("daily", "reports").Get("summary")
+```
+
+`Flush()` on a tagged view removes every item stored under any one of its tags. `Tags()` with no names gives a namespace that `Flush()` does not touch.
+
+Tags work on the `memory` driver and the Redis driver. Other drivers must implement `Tags` before they can be used with it.
+
 ## Atomic Locks
 
 ### Managing Locks
@@ -200,42 +227,17 @@ Then include a `via` option to implement a `framework/contracts/cache/Driver` in
 
 ### Implement Custom Driver
 
-Implement the `framework/contracts/cache/Driver` interface, files can be stored in the `app/extensions` folder (modifiable).
+Implement `contracts/cache.Driver`; the file can live in `app/extensions`. The driver embeds `Repository` and adds the store-level operations:
 
 ```go
-// framework/contracts/cache/Driver
-package cache
-
-import "time"
-
+// framework/contracts/cache/cache.go
 type Driver interface {
-    // Add Driver an item in the cache if the key does not exist.
-    Add(key string, value any, t time.Duration) bool
-    Decrement(key string, value ...int) (int, error)
-    // Forever Driver an item in the cache indefinitely.
-    Forever(key string, value any) bool
-    // Forget Remove an item from the cache.
-    Forget(key string) bool
-    // Flush Remove all items from the cache.
-    Flush() bool
-    // Get Retrieve an item from the cache by key.
-    Get(key string, def ...any) any
-    GetBool(key string, def ...bool) bool
-    GetInt(key string, def ...int) int
-    GetInt64(key string, def ...int64) int64
-    GetString(key string, def ...string) string
-    // Has Check an item exists in the cache.
-    Has(key string) bool
-    Increment(key string, value ...int) (int, error)
+    Repository
+    Docker() (docker.CacheDriver, error)
     Lock(key string, t ...time.Duration) Lock
-    // Put Driver an item in the cache for a given time.
-    Put(key string, value any, t time.Duration) error
-    // Pull Retrieve an item from the cache and delete it.
-    Pull(key string, def ...any) any
-    // Remember Get an item from the cache, or execute the given Closure and store the result.
-    Remember(key string, ttl time.Duration, callback func() (any, error)) (any, error)
-    // RememberForever Get an item from the cache, or execute the given Closure and store the result forever.
-    RememberForever(key string, callback func() (any, error)) (any, error)
+    Tags(names ...string) Repository
     WithContext(ctx context.Context) Driver
 }
 ```
+
+`Repository` holds `Get`, `Put`, `Forget`, `Flush`, `Remember` and the other item operations. A driver that cannot support tags can return itself from `Tags`. See the [contract](https://github.com/goravel/framework/blob/master/contracts/cache/cache.go) for the full method list.

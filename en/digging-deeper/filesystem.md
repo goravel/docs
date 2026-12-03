@@ -338,3 +338,7 @@ type Driver interface {
 ```
 
 > Note: Since the configuration has not been loaded when the custom driver is registered, so please use `facades.Config().Env()` to obtain the configuration in the custom driver.
+
+## Testing
+
+Use the Storage fake to write to a temporary disk and check the files without touching the real disk. See [Fakes](../testing/fakes.md#storage).

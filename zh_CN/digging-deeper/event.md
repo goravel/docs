@@ -10,28 +10,48 @@ Goravel 的事件系统提供了一个简单的观察者模式的实现，允许
 
 ## 注册事件和监听器
 
-所有事件和监听器都应通过 `bootstrap/app.go` 文件中的 `WithEvents` 函数进行注册：
+使用 `facades.Event().Listen()` 注册监听器。它接收事件与监听器，并在注册永远不会触发时返回错误：
 
 ```go
 func Boot() contractsfoundation.Application {
-	return foundation.Setup().
-		WithEvents(func() map[event.Event][]event.Listener {
-			return map[event.Event][]event.Listener{
-				events.NewOrderShipped(): {
-					listeners.NewSendShipmentNotification(),
-				},
-			}
-		}).
-		WithConfig(config.Boot).
-		Create()
+  return foundation.Setup().
+    WithCallback(func() {
+      if err := facades.Event().Listen(
+        &events.OrderShipped{},
+        listeners.NewSendShipmentNotification(),
+      ); err != nil {
+        panic(err)
+      }
+    }).
+    WithConfig(config.Boot).
+    Create()
 }
 ```
 
-### 注册事件和监听器
+第一个参数可以是字符串事件名、事件值、它们的切片，或者通配符模式。监听器可以是 `event.Listener` 值、`func(any, ...any) error` 闭包，或者带类型的 `func(*OrderShipped) error` 闭包：
+
+```go
+facades.Event().Listen("user.created", &listeners.SendWelcomeMail{})
+facades.Event().Listen("user.*", func(evt any, args ...any) error {
+  return nil
+})
+facades.Event().Listen(func(evt *events.UserCreated) error {
+  return nil
+})
+facades.Event().Listen([]string{"user.created", "user.updated"}, &listeners.AuditLogger{})
+```
+
+带类型的闭包从参数类型解析事件。它不能注册到其他事件或通配符上。
+
+`Listen` 在注册前会校验每个事件和监听器。空监听器、值类型监听器、空签名或未知事件都会返回错误。
+
+`WithEvents` 和 `facades.Event().Register()` 仍然可用，但已废弃。它们只能注册编程式事件与监听器，不能注册字符串事件、通配符或闭包。
+
+### 生成事件和监听器
 
 你可以使用 `make:event` 以及 `make:listener` 用于生成单个事件和监听器的 `Artisan` 命令：
 
-```go
+```shell
 ./artisan make:event PodcastProcessed
 ./artisan make:event user/PodcastProcessed
 
@@ -41,23 +61,35 @@ func Boot() contractsfoundation.Application {
 
 ## 定义事件
 
-事件类本质上是一个数据容器，它保存与事件相关的信息，`event` 的 `Handle` 方法统一传入与返回 `[]event.Arg` 数据结构。 你可以在这里进行数据加工，加工后的数据将传入所有关联的 `listeners` 中。 例如，让我们假设一个 `app\events\OrderShipped` 事件：
+事件类是一个保存事件相关信息的容器。一个普通的 struct 就足够了：
+
+```go
+package events
+
+type OrderShipped struct {
+  OrderID int
+}
+```
+
+事件可以实现 `event.Event`。它的 `Handle` 方法接收并返回 `[]event.Arg`，处理后的参数会传给每个监听器：
 
 ```go
 package events
 
 import "github.com/goravel/framework/contracts/event"
 
-type OrderShipped struct {}
+type OrderShipped struct{}
 
 func (receiver *OrderShipped) Handle(args []event.Arg) ([]event.Arg, error) {
   return args, nil
 }
 ```
 
+事件名是包路径加类型名，例如 `github.com/acme/app/events.OrderShipped`。两个都叫 `events` 的包不会冲突。
+
 ## 定义监听器
 
-接下来，让我们看一下示例事件的侦听器。 事件监听器在其 `Handle` 方法中接收事件 `Handle` 方法返回的 `[]event.Arg`。 在 `Handle` 方法中，你可以执行任何必要的操作来响应事件：
+监听器接收事件名和事件数据。它永远不会收到事件对象本身：
 
 ```go
 package listeners
@@ -66,7 +98,7 @@ import (
   "github.com/goravel/framework/contracts/event"
 )
 
-type SendShipmentNotification struct {}
+type SendShipmentNotification struct{}
 
 func (receiver *SendShipmentNotification) Signature() string {
   return "send_shipment_notification"
@@ -80,14 +112,18 @@ func (receiver *SendShipmentNotification) Queue(args ...any) event.Queue {
   }
 }
 
-func (receiver *SendShipmentNotification) Handle(args ...any) error {
+func (receiver *SendShipmentNotification) Handle(eventName string, args ...any) error {
   return nil
 }
 ```
 
+事件名就是通配符监听器匹配的值。事件对象不会跨队列传递：排队的监听器在另一个进程中运行，所以它需要的每个值都必须放在 `args` 中。
+
 ### 停止事件传播
 
-有时，你可能希望停止将事件传播到其他侦听器。 你可以通过从监听器的 `Handle` 方法返回 `error` 来做到这一点。
+`Dispatch` 会运行所有监听器并收集它们的错误。从 `Handle` 返回错误不会停止其他监听器。可以检查返回值来了解哪些监听器失败。
+
+已废弃的 `Job` 保留快速失败行为：它在第一个监听器出错时停止，后面的任务不会被加入队列。
 
 ## 事件监听器队列
 
@@ -100,13 +136,13 @@ package listeners
 
 func (receiver *SendShipmentNotification) Queue(args ...any) event.Queue {
   return event.Queue{
-    Enable:     false,
+    Enable:     true,
     Connection: "",
-    Queue:      "",
+    Queue:      "notifications",
   }
 }
 
-func (receiver *SendShipmentNotification) Handle(args ...any) error {
+func (receiver *SendShipmentNotification) Handle(eventName string, args ...any) error {
   name := args[0]
 
   return nil
@@ -119,7 +155,7 @@ func (receiver *SendShipmentNotification) Handle(args ...any) error {
 
 ## 调度事件
 
-可以使用 `facades.Event().Job().Dispatch()` 方法进行事件调度。
+使用 `facades.Event().Dispatch()` 调度事件，并传入可选的数据：
 
 ```go
 package controllers
@@ -132,16 +168,37 @@ import (
   "goravel/app/facades"
 )
 
-type UserController struct {
-}
+type UserController struct{}
 
 func (r UserController) Show(ctx http.Context) {
-  err := facades.Event().Job(&events.OrderShipped{}, []event.Arg{
-    {Type: "string", Value: "Goravel"},
+  result := facades.Event().Dispatch(&events.OrderShipped{}, []event.Arg{
     {Type: "int", Value: 1},
-  }).Dispatch()
+  })
+
+  if result.Failed() {
+    // result.Error() 会合并所有监听器的错误。
+    facades.Log().Error(result.Error())
+  }
 }
 ```
+
+`event.Result` 提供 `Failed()`、`Error()` 和 `Errors()`。`Error()` 合并每个失败监听器的错误；`Errors()` 逐个返回它们。
+
+已废弃的 `facades.Event().Job(...).Dispatch()` 仍然可用，并在第一个错误时停止。
+
+## 通配符监听器
+
+像 `user.*` 这样的模式会匹配所有以 `user.` 开头的事件名。通配符监听器接收匹配到的事件名：
+
+```go
+facades.Event().Listen("user.*", func(evt any, args ...any) error {
+  facades.Log().Info(evt.(string))
+
+  return nil
+})
+```
+
+重叠的模式按注册顺序运行。精确监听器先于通配符监听器运行。
 
 ## `event.Arg.Type` 支持的类型
 
@@ -175,3 +232,7 @@ string
 []float64
 []string
 ```
+
+## 测试
+
+使用事件伪对象记录调度，而不是调用监听器。参见 [伪对象](../testing/fakes.md#事件)。
