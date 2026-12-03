@@ -2,15 +2,11 @@
 
 ## 项目状态 {#project-status}
 
-Laravel 已发布 [Laravel for Go](https://laravel.com/go)。Goravel 的初衷是为 Go 带来 Laravel 的结构，这一目标现已达成。
+Laravel 已正式发布 [Laravel for Go](https://laravel.com/go)，把 Laravel 的结构带到了 Go，这也正是 Goravel 最初的目标。
 
-维护者此后只提供有限支持：
+Goravel 会继续维护。每个版本发布后的 [12 个月](../prologue/releases.md#支持策略)内，我们都会修复 Bug。我们依然欢迎社区贡献新功能，提交 PR 后我们会进行审阅。
 
-- 审阅 PR，包括新功能 PR。
-- 修复 Bug。
-- 进行日常维护。
-
-新功能依然欢迎，由社区提交，审阅后合并。如何提交，请参阅[贡献指南](../prologue/contributions.md)。
+如果你在使用 Goravel 并愿意参与维护，欢迎加入我们。提交 PR 的方式请参阅[贡献指南](../prologue/contributions.md)。
 
 ## 服务要求
 

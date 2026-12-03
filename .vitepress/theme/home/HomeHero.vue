@@ -13,13 +13,17 @@ const whole = Object.fromEntries(PIECES.map((p) => [p.key, 'solid'])) as Record<
 <section class="home-hero">
   <div class="g-wrap home-hero-grid">
     <div>
+      <a class="home-notice" :href="link(HERO.notice.link)">
+        <span>{{ tr(HERO.notice.text) }}</span>
+        <span class="home-notice-more">
+          {{ tr('Project status') }}
+          <svg class="g-arrow" viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">
+            <path d="M3 10h13M11 5l5 5-5 5" />
+          </svg>
+        </span>
+      </a>
       <h1 class="g-display">{{ tr(HERO.title[0]) }}<br /><span class="light">{{ tr(HERO.title[1]) }}</span></h1>
       <p class="g-lead">{{ tr(HERO.lead) }}</p>
-      <p class="home-status">
-        <a :href="HERO.laravelGo" target="_blank" rel="noreferrer">{{ tr('Laravel for Go') }}</a> {{ tr(HERO.status) }}
-        <a :href="link('/getting-started/installation.html#project-status')">{{ tr('Read the project status') }}</a>
-      </p>
-      <p class="home-invite">{{ tr(HERO.invite) }}</p>
       <div class="g-actions">
         <a class="g-button" :href="link(HERO.cta.link)">
           {{ tr(HERO.cta.text) }}
@@ -64,22 +68,31 @@ const whole = Object.fromEntries(PIECES.map((p) => [p.key, 'solid'])) as Record<
   line-height: 32px;
 }
 
-.home-status {
-  margin-top: 18px;
-  font-size: 15px;
-  line-height: 24px;
-  color: var(--g-grey);
+.home-notice {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 32px;
+  padding: 8px 14px;
+  border: 1px solid var(--g-line);
+  border-radius: 3px;
+  font-size: 14px;
+  line-height: 22px;
+  color: var(--g-ink);
+  transition: border-color 0.18s ease;
 }
 
-.home-status a {
+.home-notice-more {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+  font-weight: 500;
   color: var(--g-cyan-text);
 }
 
-.home-invite {
-  margin-top: 10px;
-  font-size: 15px;
-  line-height: 24px;
-  color: var(--g-ink);
+.home-notice:hover {
+  border-color: var(--g-cyan-text);
 }
 
 .home-hero-art {
@@ -142,6 +155,11 @@ const whole = Object.fromEntries(PIECES.map((p) => [p.key, 'solid'])) as Record<
 }
 
 @media (max-width: 480px) {
+  .home-notice {
+    flex-wrap: wrap;
+    row-gap: 4px;
+  }
+
   .home-install {
     position: relative;
     width: 100%;

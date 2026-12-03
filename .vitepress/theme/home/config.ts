@@ -29,10 +29,10 @@ interface LiteStep {
 export const HERO = {
   title: ['Familiar structure.', 'Native Go.'],
   lead: 'Routing, an ORM, validation, queues, events and cache, in one framework.',
-  status:
-    'now does what Goravel set out to do. Goravel continues with reviews, bug fixes and maintenance. Community features are still welcome.',
-  laravelGo: LINKS.laravelGo,
-  invite: 'If you like Goravel, you are welcome to maintain it with us.',
+  notice: {
+    text: 'Laravel for Go is now official, and Goravel stays maintained.',
+    link: '/getting-started/installation.html#project-status'
+  },
   cta: { text: 'Get started', link: '/getting-started/installation.html' },
   install: 'go install github.com/goravel/installer/goravel@latest'
 }

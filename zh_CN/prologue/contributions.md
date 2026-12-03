@@ -1,6 +1,8 @@
 # 贡献指南
 
-Goravel 此后只提供有限支持：审阅 PR、修复 Bug 并进行日常维护。新功能依然欢迎，由社区提交，审阅后合并。
+Goravel 会继续维护。我们会修复 Bug 并审阅 PR，也依然欢迎社区贡献新功能。
+
+如需提交修改，请在 GitHub 上 [goravel](https://github.com/goravel) 组织下对应的仓库中发起 PR，例如框架对应 `goravel/framework`，文档对应 `goravel/docs`。
 
 ## 核心开发者
 

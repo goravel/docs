@@ -5,8 +5,7 @@ export const LINKS = {
   openCollective: 'https://opencollective.com/goravel',
   devchalk: 'https://devchalk.com/goravel',
   youtube: 'https://www.youtube.com/playlist?list=PL40Xne4u-oXJ0Z5uFiPWHqIMvzZaG_BDf',
-  bilibili: 'https://space.bilibili.com/1886603340/channel/seriesdetail?sid=4302621&ctype=0',
-  laravelGo: 'https://laravel.com/go'
+  bilibili: 'https://space.bilibili.com/1886603340/channel/seriesdetail?sid=4302621&ctype=0'
 }
 
 export const VERSIONS = [

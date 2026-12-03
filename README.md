@@ -4,9 +4,9 @@ This is goravel official document.
 
 ## Project Status
 
-Laravel has released [Laravel for Go](https://laravel.com/go), which covers Goravel's original goal. The maintainer now gives Goravel limited support: pull requests are reviewed (feature pull requests included), bugs are fixed, and maintenance work continues. New features are still welcome from the community, and merged after review.
+Laravel has released [Laravel for Go](https://laravel.com/go), which brings Laravel's structure to Go. That's the goal Goravel started with.
 
-The full notice is the first section of the [installation page](en/getting-started/installation.md#project-status).
+Goravel continues to be maintained. We fix bugs, and new features are still welcome from the community: open a pull request and we'll review it. The details are in [Project Status](https://www.goravel.dev/getting-started/installation.html#project-status).
 
 ## Contributing
 

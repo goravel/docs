@@ -1,6 +1,8 @@
 # Contribution Guide
 
-Goravel now receives limited support: pull requests are reviewed, bugs are fixed and maintenance continues. New features are still welcome from the community and merged after review.
+Goravel continues to be maintained. We fix bugs and review pull requests, and new features are still welcome from the community.
+
+To send a change, open a pull request in the matching repository of the [goravel](https://github.com/goravel) organization on GitHub, such as `goravel/framework` for the framework or `goravel/docs` for these docs.
 
 ## Core Developers
 
