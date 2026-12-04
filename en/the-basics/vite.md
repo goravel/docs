@@ -249,7 +249,7 @@ The package also shares `appName` by default.
 
 The facade adds Inertia's request props to the props passed to `Render()`:
 
-| Method | Behaviour |
+| Method | Behavior |
 | --- | --- |
 | `Defer(ctx, key, fn, group...)` | Loaded after the first render. |
 | `Optional(ctx, key, fn)` | Evaluated only on partial reloads. |
