@@ -28,21 +28,15 @@ You can configure the database connection pool in the configuration file to impr
 
 ### Prepared Statements
 
-Goravel can cache prepared statements for the ORM, its query builder and schema operations ([goravel/framework#1636](https://github.com/goravel/framework/pull/1636)). The cache is off by default. Turn it on when the same SQL text runs many times. The driver or proxy must support prepared statements across queries.
-
-#### Configuration
-
-Set `prepare_stmt` in `config/database.go`:
+Goravel can cache prepared statements for the ORM, its query builder and schema operations ([goravel/framework#1636](https://github.com/goravel/framework/pull/1636)). The cache is off by default. Turn it on when the same SQL text runs many times and the driver or proxy supports prepared statements across queries.
 
 ```go
 "prepare_stmt": map[string]any{
-  // Caches prepared statements per connection. Keep it off when the driver
-  // or a proxy in front of the database does not support them.
+  // Caches prepared statements per connection.
   "enabled": config.Env("DB_PREPARE_STMT", false),
-  // Maximum statements each connection keeps. The least recently used
-  // statement is closed past this count.
+  // Maximum statements kept per connection.
   "max_size": config.Env("DB_PREPARE_STMT_MAX_SIZE", 1000),
-  // Closes a cached statement after it has lived this long.
+  // Time a cached statement is kept, in seconds.
   "ttl": config.Env("DB_PREPARE_STMT_TTL", 3600),
 },
 ```
@@ -55,59 +49,9 @@ Set `prepare_stmt` in `config/database.go`:
 
 `max_size` and `ttl` apply only when `enabled` is `true`. A change takes effect after the application restarts.
 
-#### Scope
+The cache applies to `facades.Orm()` and `facades.Schema()`. `facades.DB()` runs through SQLx on the raw pool and does not use it.
 
-The cache applies to `facades.Orm()`, including the ORM query builder. It also applies to schema operations through `facades.Schema()`. `facades.DB()` runs native SQL and the `facades.DB().Table()` query builder through SQLx on the raw pool. It does not use the cache.
-
-#### Capacity and Caveats
-
-The cache is per connection. Many distinct SQL texts, such as each `IN` list length, can fill the server-side statement count. MySQL rejects new statements once `max_prepared_stmt_count` is reached. Lower `max_size` or `ttl` when the workload has many query shapes.
-
-Keep the cache off when the driver or a proxy does not support prepared statements across queries. PgBouncer in transaction pooling mode is one example.
-
-A cached statement keeps the table structure it was prepared with. After a migration changes a table, PostgreSQL can fail with `cached plan must not change result type`. The error lasts until the statement expires or the application restarts. Run migrations before the application starts, or restart the application with the cache off before a schema change.
-
-#### Verifying the Cache Is Enabled
-
-Check the resolved value:
-
-```go
-facades.Config().GetBool("database.prepare_stmt.enabled", false)
-```
-
-On PostgreSQL, `pg_prepared_statements` lists only the statements prepared in the current session. Run the query on the application's own connection, for example in the transaction that ran the ORM query:
-
-```go
-facades.Orm().Transaction(func(tx orm.Query) error {
-  var user models.User
-  if err := tx.Where("id", 1).First(&user); err != nil {
-    return err
-  }
-
-  var stmts []struct {
-    Name      string
-    Statement string
-  }
-
-  if err := tx.Raw("SELECT name, statement FROM pg_prepared_statements").Scan(&stmts); err != nil {
-    return err
-  }
-
-  log.Printf("%d prepared statements", len(stmts))
-
-  return nil
-})
-```
-
-The log line prints how many statements the connection keeps. A separate `psql` session shows none of the pool's statements.
-
-On MySQL, the prepare counter increases:
-
-```sql
-SHOW GLOBAL STATUS LIKE 'Com_stmt_prepare';
-```
-
-A query through `facades.DB()` does not add an entry or increase the counter.
+Keep the cache off when the driver or a proxy, such as PgBouncer in transaction pooling mode, does not support prepared statements across queries. After a migration changes a table, PostgreSQL can fail with `cached plan must not change result type` until the statement expires or the application restarts.
 
 ### Read-Write Splitting
 

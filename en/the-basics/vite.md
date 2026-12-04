@@ -132,8 +132,6 @@ An entry or asset may use an alias. The plugin hands the framework every `resolv
 {{ viteAsset "@/../images/logo.svg" }} <!-- resources/images/logo.svg -->
 ```
 
-A module gets an alias named after it, `@blog`, and may declare more. See [Modules](../architecture-concepts/modules.md) for the module alias rules.
-
 ## Inlining Assets
 
 `facades.Vite().Content()` returns the content of a built asset, for inlining it into the page:
