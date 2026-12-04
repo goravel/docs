@@ -39,7 +39,7 @@ Goravel 沿用了 Laravel 的结构，因此概念、门面以及大部分方法
 | [表单验证](../the-basics/validation.md) | `$request->validate([...])` | `ctx.Request().ValidateRequest(&storePost)` |
 | [视图](../the-basics/views.md) | `view('welcome')` | `ctx.Response().View().Make("welcome.tmpl")` |
 | [Vite](../the-basics/vite.md) | `@vite('resources/js/app.js')` | `&#123;&#123; vite "resources/js/app.js" &#125;&#125;` |
-| [Inertia](../the-basics/inertia.md) | `return Inertia::render('Welcome')` | `facades.Inertia().Render(ctx, "Welcome", nil)` |
+| [Inertia](../the-basics/vite.md#inertia) | `return Inertia::render('Welcome')` | `facades.Inertia().Render(ctx, "Welcome", nil)` |
 | [Grpc](../the-basics/grpc.md) | <Brand laravel no /> 未内置 | `facades.Grpc().Connect("user")` |
 | [Telemetry](../digging-deeper/telemetry.md) | <Brand laravel no /> 未内置 | `facades.Telemetry().Tracer("app").Start(ctx, "order.process")` |
 | [通知](../digging-deeper/notifications.md) | `Notification::send($user, new OrderShipped())` | `facades.Notification().Send(user, &notifications.OrderShipped{})` |
