@@ -57,6 +57,40 @@ func (r *ServiceProvider) Register(app foundation.Application) {
 func (r *ServiceProvider) Boot(app foundation.Application) {}
 ```
 
+## Resetting Package State
+
+If your package keeps package-level state, such as a cache, add a `FlushState` method to its `ServiceProvider` to reset it. Goravel calls it when the application refreshes, for example when a test calls `facades.App().Refresh()`. The method is optional, and existing providers need no change.
+
+```go
+var cache map[string]string
+
+type ServiceProvider struct{}
+
+func (r *ServiceProvider) Register(app foundation.Application) {}
+
+func (r *ServiceProvider) Boot(app foundation.Application) {
+	cache = make(map[string]string)
+}
+
+func (r *ServiceProvider) FlushState(app foundation.Application) {
+	cache = nil
+}
+```
+
+Goravel can reset the application in three ways:
+
+| Method | What it does | Calls `FlushState` |
+| --- | --- | --- |
+| `facades.App().Fresh()` | Drops the resolved facade instances, except the configuration, so they are created again on next use. | No |
+| `facades.App().Refresh()` | Runs `Fresh`, then registers and boots all providers again. Use it after changing the configuration. | Yes |
+| `facades.App().Restart()` | Stops the [runners](#runners), runs `Refresh`, and starts the runners again. | Yes |
+
+Keep in mind:
+
+- Only reset your own state, and do not rely on other providers' state or on the order in which they are flushed. You may read the configuration, but do not resolve other facades.
+- It must work when the state is already empty.
+- Call `Refresh` only when nothing else is using the application, and do not reuse facades, clients, or connections resolved before it.
+
 ## Runners
 
 The `ServiceProvider` can also implement the `Runners` interface to run some code when the application starts. It's usually used to start/shutdown the service which is defined in the `ServiceProvider`. For example: `Route`, `Schedule`, `Queue`, etc. You don't need to start/shutdown these services with `Runners` in the `main.go` anymore, Goravel will take care of it.
