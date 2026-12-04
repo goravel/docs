@@ -239,3 +239,5 @@ func (s *ExampleTestSuite) TestInvoicePaidSendsMail() {
 `AssertSent` and `AssertQueued` take a function that receives the recorded `mail.Message`. Use `HasTo`, `HasCc`, `HasBcc` and `HasAttachment` to check recipients and attachments. `AssertNothingSent`, `AssertNothingQueued`, `AssertNothingOutgoing`, `AssertSentCount` and `AssertQueuedCount` cover the rest.
 
 The fake records mail sent through the facade and through [mail notifications](notifications.md#mail-notifications). The message holds the rendered HTML and text, so you can assert on content after the views ran.
+
+A fake records each mail instead of delivering it, and `t.Cleanup(fake.Reset)` restores the real mailer when the test ends.

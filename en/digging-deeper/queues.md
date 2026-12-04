@@ -446,6 +446,8 @@ func (s *ExampleTestSuite) TestInvoicePaidQueuesSync() {
 
 `DispatchSync` is not faked: it runs the job immediately, so use the real side effect or a separate assertion.
 
+A fake records each job instead of pushing it, and `t.Cleanup(fake.Reset)` restores the real queue when the test ends.
+
 ## `queue.Arg.Type` Supported Types
 
 ```go

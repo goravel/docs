@@ -446,6 +446,8 @@ func (s *ExampleTestSuite) TestInvoicePaidQueuesSync() {
 
 `DispatchSync` 不会被伪装：它会立即运行任务，因此应断言真实副作用或单独断言。
 
+伪对象记录每个任务而不真正推送，`t.Cleanup(fake.Reset)` 在测试结束时恢复真实队列。
+
 ## `queue.Arg.Type` 支持的类型
 
 ```go

@@ -254,3 +254,5 @@ func (s *ExampleTestSuite) TestOrderShippedEvent() {
 ```
 
 `AssertDispatched` 会对每个匹配的调度运行其函数。`Dispatched()` 返回记录，每个 `Dispatched` 暴露事件、名称和参数。`AssertListening` 检查监听器是否已注册到事件。被伪装的事件不会到达监听器。
+
+伪对象记录每次调度而不调用监听器，`t.Cleanup(fake.Reset)` 在测试结束时恢复真实调度器。

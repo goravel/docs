@@ -240,3 +240,5 @@ func (s *ExampleTestSuite) TestInvoicePaidSendsMail() {
 
 伪对象会记录通过 facade 和[邮件通知](notifications.md#邮件通知)发送的邮件。消息保存渲染后的 HTML 和文本，因此可以在视图执行后对内容断言。
 
+伪对象记录每次调用而不真正发送，`t.Cleanup(fake.Reset)` 在测试结束时恢复真实邮件器。
+
