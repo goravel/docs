@@ -4,7 +4,7 @@
 
 ## 服务要求
 
-- Golang >= 1.23
+- Golang >= 1.26
 
 ## 安装 Goravel
 

@@ -51,6 +51,8 @@ err := facades.Queue().Job(&jobs.Test{}, []queue.Arg{
     "driver": "custom",
     "connection": "default",
     "queue": "default",
+    "concurrent": 5,
+    "retry_after": 60,
     "via": func() (queue.Driver, error) {
         return redisfacades.Queue("redis") // The redis value is the key of connections
     },
