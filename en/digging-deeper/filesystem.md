@@ -357,3 +357,5 @@ func (s *ExampleTestSuite) TestAvatarUpload() {
 ```
 
 `Storage().Fake()` replaces the default disk with a new empty temporary directory; pass a disk name to fake another disk. `AssertExists`, `AssertMissing`, `AssertCount` and `AssertDirectoryEmpty` inspect the files. `Reset` restores the disk and removes the temporary directory, so a test never sees files from another.
+
+A fake writes to a temporary disk instead of the real one, and `t.Cleanup(func() { _ = fake.Reset() })` restores the real disk when the test ends.

@@ -256,3 +256,5 @@ func (s *ExampleTestSuite) TestOrderShippedEvent() {
 ```
 
 `AssertDispatched` runs its function against every matching dispatch. `Dispatched()` returns the records, and each `Dispatched` exposes the event, its name and its arguments. `AssertListening` checks that a listener is registered for an event. Faked events do not reach their listeners.
+
+A fake records each dispatch instead of calling listeners, and `t.Cleanup(fake.Reset)` restores the real dispatcher when the test ends.

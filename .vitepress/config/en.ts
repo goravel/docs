@@ -439,10 +439,6 @@ function sidebarTesting(): DefaultTheme.SidebarItem[] {
     {
       text: 'Mock',
       link: 'mock'
-    },
-    {
-      text: 'Fakes',
-      link: 'fakes'
     }
   ]
 }

@@ -357,3 +357,5 @@ func (s *ExampleTestSuite) TestAvatarUpload() {
 ```
 
 `Storage().Fake()` 会把默认磁盘替换为一个新的空临时目录；传入磁盘名称可以伪装其他磁盘。`AssertExists`、`AssertMissing`、`AssertCount` 和 `AssertDirectoryEmpty` 用于检查文件。`Reset` 会恢复磁盘并删除临时目录，因此测试不会看到另一个测试的文件。
+
+伪对象写入临时磁盘而不写真实磁盘，`t.Cleanup(func() { _ = fake.Reset() })` 在测试结束时恢复真实磁盘。

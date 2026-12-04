@@ -612,3 +612,5 @@ func (s *ExampleTestSuite) TestInvoicePaidNotification() {
 ```
 
 `AssertSentTo`、`AssertNotSentTo`、`AssertSentOnDemand`、`AssertSentTimes`、`AssertCount` 和 `AssertNothingSent` 覆盖常见情况。每条记录的 `Sent` 会报告通道、通知对象、接收者，以及本应是否排队。接收者按类型匹配；实现 `DatabaseRoutable` 时还会按路由匹配。
+
+伪对象记录每条通知而不真正发送，`t.Cleanup(fake.Reset)` 在测试结束时恢复真实发送器。

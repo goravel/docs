@@ -612,3 +612,5 @@ func (s *ExampleTestSuite) TestInvoicePaidNotification() {
 ```
 
 `AssertSentTo`, `AssertNotSentTo`, `AssertSentOnDemand`, `AssertSentTimes`, `AssertCount` and `AssertNothingSent` cover the usual cases. Each recorded `Sent` reports its channels, notifiable, notification and whether it would have been queued. A notifiable matches by type and, when it implements `DatabaseRoutable`, by its route.
+
+A fake records each notification instead of sending it, and `t.Cleanup(fake.Reset)` restores the real sender when the test ends.

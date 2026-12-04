@@ -77,21 +77,6 @@ func (s *ExampleTestSuite) TestIndex() {
 }
 ```
 
-## 伪对象
-
-对于有外部副作用的代码，使用伪装 facade 而不是真实服务。伪对象会记录本应发生的结果，测试可以对其断言：
-
-```go
-fake := facades.Mail().Fake()
-t.Cleanup(fake.Reset)
-
-// 运行被测代码...
-
-s.True(fake.AssertSentCount(1))
-```
-
-Mail、Queue、Event、Notification 和 Storage facade 都支持 `Fake()`。每个模块页面会介绍自己的伪对象；索引见[伪对象](fakes.md)。
-
 ## 数据库测试
 
 Goravel 模型工厂和 Seeders 可以轻松地为应用程序的模型创建测试数据库记录。

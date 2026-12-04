@@ -326,8 +326,5 @@ function sidebarTesting(): DefaultTheme.SidebarItem[] {
   }, {
     text: "模拟",
     link: 'mock'
-  }, {
-    text: "伪对象",
-    link: 'fakes'
   }];
 }
