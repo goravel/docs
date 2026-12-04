@@ -13,7 +13,7 @@ Almost all applications need to interact with databases, so Goravel provides a v
 
 ## Configuration
 
-The database configuration file is `config/database.go`. You can configure all database connections in this file and specify the default database connection. Most of the configuration in this file is based on the project's environment variables.
+The database configuration file is `config/database.go`. You can configure all database connections in this file and specify the default database connection. Most of the configuration in this file is based on the project's environment variables. This section covers the connection pool, the prepared statement cache and read-write splitting.
 
 ### Connection Pool
 
@@ -25,6 +25,69 @@ You can configure the database connection pool in the configuration file to impr
 | pool.max_open_conns    | Maximum connections          |
 | pool.conn_max_idletime | Connection maximum idle time |
 | pool.conn_max_lifetime | Connection maximum lifetime  |
+
+### Prepared Statements
+
+Goravel can cache prepared statements for the ORM, its query builder and schema operations ([goravel/framework#1636](https://github.com/goravel/framework/pull/1636)). The cache is off by default. Turn it on when the same SQL text runs many times. The driver or proxy must support prepared statements across queries.
+
+#### Configuration
+
+Set `prepare_stmt` in `config/database.go`:
+
+```go
+"prepare_stmt": map[string]any{
+  // Caches prepared statements per connection. Keep it off when the driver
+  // or a proxy in front of the database does not support them.
+  "enabled": config.Env("DB_PREPARE_STMT", false),
+  // Maximum statements each connection keeps. The least recently used
+  // statement is closed past this count.
+  "max_size": config.Env("DB_PREPARE_STMT_MAX_SIZE", 1000),
+  // Closes a cached statement after it has lived this long.
+  "ttl": config.Env("DB_PREPARE_STMT_TTL", 3600),
+},
+```
+
+| Configuration Key     | Description                              | Default | Unit    |
+| --------------------- | ---------------------------------------- | ------- | ------- |
+| prepare_stmt.enabled  | Cache prepared statements per connection | false   | -       |
+| prepare_stmt.max_size | Maximum statements cached per connection | 1000    | count   |
+| prepare_stmt.ttl      | Time a cached statement is kept          | 3600    | seconds |
+
+`max_size` and `ttl` apply only when `enabled` is `true`. A change takes effect after the application restarts.
+
+#### Scope
+
+The cache applies to `facades.Orm()`, including the ORM query builder. It also applies to schema operations through `facades.Schema()`. `facades.DB()` runs native SQL and the `facades.DB().Table()` query builder through SQLx on the raw pool. It does not use the cache.
+
+#### Capacity and Caveats
+
+The cache is per connection. Many distinct SQL texts, such as each `IN` list length, can fill the server-side statement count. MySQL rejects new statements once `max_prepared_stmt_count` is reached. Lower `max_size` or `ttl` when the workload has many query shapes.
+
+Keep the cache off when the driver or a proxy does not support prepared statements across queries. PgBouncer in transaction pooling mode is one example.
+
+A cached statement keeps the table structure it was prepared with. After a migration changes a table, PostgreSQL can fail with `cached plan must not change result type`. The error lasts until the statement expires or the application restarts. Run migrations before the application starts, or disable the cache during a schema change.
+
+#### Verifying It Is On
+
+Check the resolved value:
+
+```go
+facades.Config().GetBool("database.prepare_stmt.enabled", false)
+```
+
+On PostgreSQL, run the same ORM query twice, then list the server-side statements:
+
+```sql
+SELECT name, statement FROM pg_prepared_statements;
+```
+
+On MySQL, the prepare counter increases:
+
+```sql
+SHOW GLOBAL STATUS LIKE 'Com_stmt_prepare';
+```
+
+A query through `facades.DB()` does not add an entry or increase the counter.
 
 ### Read-Write Splitting
 
