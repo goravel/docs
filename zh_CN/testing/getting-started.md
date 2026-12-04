@@ -88,7 +88,7 @@ t.Cleanup(fake.Reset)
 s.True(fake.AssertSentCount(1))
 ```
 
-Mail、Queue、Event、Notification 和 Storage facade 都支持 `Fake()`。每个 facade 的用法参见[伪对象](fakes.md)。
+Mail、Queue、Event、Notification 和 Storage facade 都支持 `Fake()`。每个模块页面会介绍自己的伪对象；索引见[伪对象](fakes.md)。
 
 ## 数据库测试
 

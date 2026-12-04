@@ -591,3 +591,24 @@ func (r *SmsChannel) Deliver(route string, payload []byte) error {
 ```
 
 向未注册的通道名发送会返回 `NotificationChannelNotFound` 错误，把未实现 `ResolvableChannel` 的通道加入队列会返回 `NotificationChannelNotQueueable` 错误。
+
+## 测试
+
+使用通知伪对象记录通知，而不是真正发送：
+
+```go
+func (s *ExampleTestSuite) TestInvoicePaidNotification() {
+  fake := facades.Notification().Fake()
+  s.T().Cleanup(fake.Reset)
+
+  err := facades.Notification().Send(user, notifications.NewInvoicePaid("123"))
+  s.NoError(err)
+
+  s.True(fake.AssertSentTo(user, (*notifications.InvoicePaid)(nil), func(sent notification.Sent) bool {
+    return sent.HasChannel(notification.ChannelMail)
+  }))
+  s.True(fake.AssertSentTimes((*notifications.InvoicePaid)(nil), 1))
+}
+```
+
+`AssertSentTo`、`AssertNotSentTo`、`AssertSentOnDemand`、`AssertSentTimes`、`AssertCount` 和 `AssertNothingSent` 覆盖常见情况。每条记录的 `Sent` 会报告通道、通知对象、接收者，以及本应是否排队。接收者按类型匹配；实现 `DatabaseRoutable` 时还会按路由匹配。

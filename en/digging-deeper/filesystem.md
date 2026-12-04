@@ -347,4 +347,19 @@ Since the configuration has not been loaded when the custom driver is registered
 
 ## Testing
 
-Use the Storage fake to write to a temporary disk and check the files without touching the real disk. See [Fakes](../testing/fakes.md#storage).
+Use the Storage fake to write to a temporary disk and check the files without touching the real disk:
+
+```go
+func (s *ExampleTestSuite) TestAvatarUpload() {
+  fake := facades.Storage().Fake()
+  s.T().Cleanup(func() { _ = fake.Reset() })
+
+  s.Http(s.T()).Post("/avatar", nil).AssertOk()
+
+  s.True(fake.AssertExists("avatars/ana.png"))
+  s.True(fake.AssertMissing("avatars/old.png"))
+  s.True(fake.AssertCount("avatars", 1))
+}
+```
+
+`Storage().Fake()` replaces the default disk with a new empty temporary directory; pass a disk name to fake another disk. `AssertExists`, `AssertMissing`, `AssertCount` and `AssertDirectoryEmpty` inspect the files. `Reset` restores the disk and removes the temporary directory, so a test never sees files from another.

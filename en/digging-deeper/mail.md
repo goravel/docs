@@ -219,4 +219,23 @@ You can also register custom template engines in the configuration:
 
 ## Testing
 
-Use the Mail fake to record sent and queued mail instead of delivering it. See [Fakes](../testing/fakes.md#mail).
+Use the Mail fake to record sent and queued mail instead of delivering it:
+
+```go
+func (s *ExampleTestSuite) TestInvoicePaidSendsMail() {
+  fake := facades.Mail().Fake()
+  s.T().Cleanup(fake.Reset)
+
+  s.Http(s.T()).Post("/invoices/1/pay", nil).AssertOk()
+
+  s.True(fake.AssertSent(func(m mail.Message) bool {
+    return m.HasTo("ana@example.com") && m.Subject == "Invoice paid"
+  }))
+  s.True(fake.AssertSentCount(1))
+  s.True(fake.AssertNothingQueued())
+}
+```
+
+`AssertSent` and `AssertQueued` take a function that receives the recorded `mail.Message`. Use `HasTo`, `HasCc`, `HasBcc` and `HasAttachment` to check recipients and attachments. `AssertNothingSent`, `AssertNothingQueued`, `AssertNothingOutgoing`, `AssertSentCount` and `AssertQueuedCount` cover the rest.
+
+The fake records mail sent through the facade and through [mail notifications](notifications.md#mail-notifications). The message holds the rendered HTML and text, so you can assert on content after the views ran.

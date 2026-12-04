@@ -422,7 +422,29 @@ err := facades.Queue().Job(&jobs.Test{}, []queue.Arg{}).OnConnection("sync").OnQ
 
 ## 测试
 
-使用队列伪对象记录已调度的任务，而不是真正推送。参见 [伪对象](../testing/fakes.md#队列)。
+使用队列伪对象记录已调度的任务，而不是真正推送：
+
+```go
+func (s *ExampleTestSuite) TestInvoicePaidQueuesSync() {
+  fake := facades.Queue().Fake()
+  s.T().Cleanup(fake.Reset)
+
+  err := facades.Queue().Job(&jobs.SyncInvoice{}, []queue.Arg{
+    {Type: "int", Value: 42},
+  }).Dispatch()
+  s.NoError(err)
+
+  s.True(fake.AssertPushed(&jobs.SyncInvoice{}))
+  s.True(fake.AssertPushedOn("invoices", &jobs.SyncInvoice{}, func(p queue.Pushed) bool {
+    return p.Args()[0].Value == 42
+  }))
+  s.True(fake.AssertPushedTimes(&jobs.SyncInvoice{}, 1))
+}
+```
+
+`AssertPushed`、`AssertPushedOn`、`AssertPushedTimes` 和 `AssertNothingPushed` 用于检查推送的任务。`Pushed()` 返回记录，每个 `Pushed` 暴露连接、队列、延迟、参数和任务链。任务链只检查第一个任务；使用 `HasChain` 断言其后的任务。
+
+`DispatchSync` 不会被伪装：它会立即运行任务，因此应断言真实副作用或单独断言。
 
 ## `queue.Arg.Type` 支持的类型
 

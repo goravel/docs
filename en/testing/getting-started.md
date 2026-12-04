@@ -88,7 +88,7 @@ t.Cleanup(fake.Reset)
 s.True(fake.AssertSentCount(1))
 ```
 
-The Mail, Queue, Event, Notification and Storage facades all support `Fake()`. See [Fakes](fakes.md) for each one.
+The Mail, Queue, Event, Notification and Storage facades all support `Fake()`. Each module page documents its fake; see [Fakes](fakes.md) for the index.
 
 ## Database Testing
 

@@ -20,11 +20,14 @@ goravel/
 │   ├── models/                 # ORM models
 │   └── providers/              # Service providers
 ├── bootstrap/                  # Application bootstrapping
-│   └── app.go                  # Framework initialization
+│   ├── app.go                  # Framework initialization
+│   └── modules.go              # Registered modules (optional)
 ├── config/                     # Application configuration files
 ├── database/                   # Database related files
 │   ├── migrations/             # Database migration files
 │   ├── seeders/                # Database seeders
+├── modules/                    # Application modules (optional)
+│   └── blog/                   # One module, e.g. the blog
 ├── resources/                  # Raw, uncompiled assets
 │   └── views/                  # View templates
 ├── routes/                     # Application route definitions

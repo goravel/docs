@@ -132,6 +132,8 @@ Inertia 应用有自己的入口和根模板，参见 [Inertia](inertia.md)。
 {{ viteAsset "@/../images/logo.svg" }} <!-- resources/images/logo.svg -->
 ```
 
+模块会得到以它命名的别名 `@blog`，也可以声明更多别名。模块别名规则参见[模块](../architecture-concepts/modules.md)。
+
 ## 内联资源
 
 `facades.Vite().Content()` 返回构建资源的内容，以便内联到页面中：

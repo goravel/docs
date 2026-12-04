@@ -591,3 +591,24 @@ func (r *SmsChannel) Deliver(route string, payload []byte) error {
 ```
 
 Sending to an unregistered channel name returns a `NotificationChannelNotFound` error, and queuing a channel that doesn't implement `ResolvableChannel` returns a `NotificationChannelNotQueueable` error.
+
+## Testing
+
+Use the Notification fake to record notifications instead of sending them:
+
+```go
+func (s *ExampleTestSuite) TestInvoicePaidNotification() {
+  fake := facades.Notification().Fake()
+  s.T().Cleanup(fake.Reset)
+
+  err := facades.Notification().Send(user, notifications.NewInvoicePaid("123"))
+  s.NoError(err)
+
+  s.True(fake.AssertSentTo(user, (*notifications.InvoicePaid)(nil), func(sent notification.Sent) bool {
+    return sent.HasChannel(notification.ChannelMail)
+  }))
+  s.True(fake.AssertSentTimes((*notifications.InvoicePaid)(nil), 1))
+}
+```
+
+`AssertSentTo`, `AssertNotSentTo`, `AssertSentOnDemand`, `AssertSentTimes`, `AssertCount` and `AssertNothingSent` cover the usual cases. Each recorded `Sent` reports its channels, notifiable, notification and whether it would have been queued. A notifiable matches by type and, when it implements `DatabaseRoutable`, by its route.
