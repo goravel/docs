@@ -83,10 +83,6 @@ if facades.Config().Has("reporting") {
 
 `All` 会复制嵌套的 map 和切片；struct 和指针则共享。
 
-## 模块配置
-
-`facades.Config().Module("blog")` 返回作用域为 `modules.blog` 的配置仓库，因此 `GetInt("per_page")` 读取的是 `modules.blog.per_page`。参见[模块](../architecture-concepts/modules.md#名称作用域)。
-
 ## 设置配置值
 
 ```go
