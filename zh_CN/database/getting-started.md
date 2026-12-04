@@ -84,16 +84,22 @@ facades.Orm().Transaction(func(tx orm.Query) error {
     return err
   }
 
-  var stmt struct {
+  var stmts []struct {
     Name      string
     Statement string
   }
 
-  return tx.Raw("SELECT name, statement FROM pg_prepared_statements").Scan(&stmt)
+  if err := tx.Raw("SELECT name, statement FROM pg_prepared_statements").Scan(&stmts); err != nil {
+    return err
+  }
+
+  log.Printf("预编译语句数量：%d", len(stmts))
+
+  return nil
 })
 ```
 
-在单独的 `psql` 会话中查询看不到连接池中的语句。
+日志会打印该连接保留的语句数量。在单独的 `psql` 会话中查询看不到连接池中的语句。
 
 在 MySQL 中，预编译计数器会增加：
 

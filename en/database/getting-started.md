@@ -86,16 +86,22 @@ facades.Orm().Transaction(func(tx orm.Query) error {
     return err
   }
 
-  var stmt struct {
+  var stmts []struct {
     Name      string
     Statement string
   }
 
-  return tx.Raw("SELECT name, statement FROM pg_prepared_statements").Scan(&stmt)
+  if err := tx.Raw("SELECT name, statement FROM pg_prepared_statements").Scan(&stmts); err != nil {
+    return err
+  }
+
+  log.Printf("%d prepared statements", len(stmts))
+
+  return nil
 })
 ```
 
-A separate `psql` session shows none of the pool's statements.
+The log line prints how many statements the connection keeps. A separate `psql` session shows none of the pool's statements.
 
 On MySQL, the prepare counter increases:
 
