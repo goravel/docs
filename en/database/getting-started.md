@@ -65,9 +65,9 @@ The cache is per connection. Many distinct SQL texts, such as each `IN` list len
 
 Keep the cache off when the driver or a proxy does not support prepared statements across queries. PgBouncer in transaction pooling mode is one example.
 
-A cached statement keeps the table structure it was prepared with. After a migration changes a table, PostgreSQL can fail with `cached plan must not change result type`. The error lasts until the statement expires or the application restarts. Run migrations before the application starts, or disable the cache during a schema change.
+A cached statement keeps the table structure it was prepared with. After a migration changes a table, PostgreSQL can fail with `cached plan must not change result type`. The error lasts until the statement expires or the application restarts. Run migrations before the application starts, or restart the application with the cache off before a schema change.
 
-#### Verifying It Is On
+#### Verifying the Cache Is Enabled
 
 Check the resolved value:
 
@@ -75,11 +75,25 @@ Check the resolved value:
 facades.Config().GetBool("database.prepare_stmt.enabled", false)
 ```
 
-On PostgreSQL, run the same ORM query twice, then list the server-side statements:
+On PostgreSQL, `pg_prepared_statements` lists only the statements prepared in the current session. Run the query on the application's own connection, for example in the transaction that ran the ORM query:
 
-```sql
-SELECT name, statement FROM pg_prepared_statements;
+```go
+facades.Orm().Transaction(func(tx orm.Query) error {
+  var user models.User
+  if err := tx.Where("id", 1).First(&user); err != nil {
+    return err
+  }
+
+  var stmt struct {
+    Name      string
+    Statement string
+  }
+
+  return tx.Raw("SELECT name, statement FROM pg_prepared_statements").Scan(&stmt)
+})
 ```
+
+A separate `psql` session shows none of the pool's statements.
 
 On MySQL, the prepare counter increases:
 
