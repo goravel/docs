@@ -61,13 +61,13 @@ Goravel 可以为 Orm、其查询构建器和 Schema 操作缓存预编译语句
 
 #### 容量与注意事项
 
-该缓存按连接保存。大量不同的 SQL 文本（例如不同长度的 `IN` 列表）会占用服务端的语句数量。MySQL 在达到 `max_prepared_stmt_count` 后会拒绝新的语句。当工作负载包含大量查询形态时，请降低 `max_size` 或 `ttl`。
+该缓存按连接保存。大量不同的 SQL 文本（例如不同长度的 `IN` 列表）会增加服务端的预编译语句数量。MySQL 在达到 `max_prepared_stmt_count` 后会拒绝新的语句。当工作负载包含大量查询形态时，请降低 `max_size` 或 `ttl`。
 
 当驱动或其前方的代理不支持跨查询的预编译语句时，请保持缓存关闭。事务池模式下的 PgBouncer 是一个例子。
 
-缓存的语句会保留其编译时的表结构。迁移修改表结构后，PostgreSQL 可能报错 `cached plan must not change result type`。该错误会持续到语句过期或应用重启。请在应用启动前完成迁移，或在变更表结构时关闭缓存。
+缓存的语句会保留其编译时的表结构。迁移修改表结构后，PostgreSQL 可能报错 `cached plan must not change result type`。该错误会持续到语句过期或应用重启。请在应用启动前完成迁移，或在变更表结构前关闭缓存并重启应用。
 
-#### 验证是否开启
+#### 验证缓存是否开启
 
 先检查解析后的配置值：
 
@@ -75,11 +75,25 @@ Goravel 可以为 Orm、其查询构建器和 Schema 操作缓存预编译语句
 facades.Config().GetBool("database.prepare_stmt.enabled", false)
 ```
 
-在 PostgreSQL 中，重复执行同一 Orm 查询两次，然后列出服务端的预编译语句：
+在 PostgreSQL 中，`pg_prepared_statements` 只列出当前会话中预编译的语句。请在应用自身的连接上执行查询，例如在执行 Orm 查询的同一个事务中：
 
-```sql
-SELECT name, statement FROM pg_prepared_statements;
+```go
+facades.Orm().Transaction(func(tx orm.Query) error {
+  var user models.User
+  if err := tx.Where("id", 1).First(&user); err != nil {
+    return err
+  }
+
+  var stmt struct {
+    Name      string
+    Statement string
+  }
+
+  return tx.Raw("SELECT name, statement FROM pg_prepared_statements").Scan(&stmt)
+})
 ```
+
+在单独的 `psql` 会话中查询看不到连接池中的语句。
 
 在 MySQL 中，预编译计数器会增加：
 
