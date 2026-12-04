@@ -84,6 +84,10 @@ if facades.Config().Has("reporting") {
 
 `All` copies nested maps and slices; structs and pointers are shared.
 
+## Module Configuration
+
+`facades.Config().Module("blog")` returns a repository scoped to `modules.blog`, so `GetInt("per_page")` reads `modules.blog.per_page`. See [Modules](../architecture-concepts/modules.md#name-scoping).
+
 ## Set Configuration
 
 ```go

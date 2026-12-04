@@ -235,4 +235,24 @@ string
 
 ## 测试
 
-使用事件伪对象记录调度，而不是调用监听器。参见 [伪对象](../testing/fakes.md#事件)。
+使用事件伪对象记录调度，而不是调用监听器：
+
+```go
+func (s *ExampleTestSuite) TestOrderShippedEvent() {
+  fake := facades.Event().Fake()
+  s.T().Cleanup(fake.Reset)
+
+  result := facades.Event().Dispatch(&events.OrderShipped{}, []event.Arg{
+    {Type: "int", Value: 1},
+  })
+  s.False(result.Failed())
+
+  s.True(fake.AssertDispatched(&events.OrderShipped{}, func(d event.Dispatched) bool {
+    return d.HasArg(1)
+  }))
+  s.True(fake.AssertDispatchedTimes(&events.OrderShipped{}, 1))
+  s.True(fake.AssertNotDispatched(&events.OrderCancelled{}))
+}
+```
+
+`AssertDispatched` 会对每个匹配的调度运行其函数。`Dispatched()` 返回记录，每个 `Dispatched` 暴露事件、名称和参数。`AssertListening` 检查监听器是否已注册到事件。被伪装的事件不会到达监听器。

@@ -341,4 +341,19 @@ type Driver interface {
 
 ## 测试
 
-使用存储伪对象写入临时磁盘并检查文件，而不触碰真实磁盘。参见[伪对象](../testing/fakes.md#存储)。
+使用存储伪对象写入临时磁盘并检查文件，而不触碰真实磁盘：
+
+```go
+func (s *ExampleTestSuite) TestAvatarUpload() {
+  fake := facades.Storage().Fake()
+  s.T().Cleanup(func() { _ = fake.Reset() })
+
+  s.Http(s.T()).Post("/avatar", nil).AssertOk()
+
+  s.True(fake.AssertExists("avatars/ana.png"))
+  s.True(fake.AssertMissing("avatars/old.png"))
+  s.True(fake.AssertCount("avatars", 1))
+}
+```
+
+`Storage().Fake()` 会把默认磁盘替换为一个新的空临时目录；传入磁盘名称可以伪装其他磁盘。`AssertExists`、`AssertMissing`、`AssertCount` 和 `AssertDirectoryEmpty` 用于检查文件。`Reset` 会恢复磁盘并删除临时目录，因此测试不会看到另一个测试的文件。

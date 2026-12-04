@@ -424,7 +424,29 @@ If a job fails during processing, you can use the `queue:retry` command to retry
 
 ## Testing
 
-Use the Queue fake to record dispatched jobs instead of pushing them. See [Fakes](../testing/fakes.md#queue).
+Use the Queue fake to record dispatched jobs instead of pushing them:
+
+```go
+func (s *ExampleTestSuite) TestInvoicePaidQueuesSync() {
+  fake := facades.Queue().Fake()
+  s.T().Cleanup(fake.Reset)
+
+  err := facades.Queue().Job(&jobs.SyncInvoice{}, []queue.Arg{
+    {Type: "int", Value: 42},
+  }).Dispatch()
+  s.NoError(err)
+
+  s.True(fake.AssertPushed(&jobs.SyncInvoice{}))
+  s.True(fake.AssertPushedOn("invoices", &jobs.SyncInvoice{}, func(p queue.Pushed) bool {
+    return p.Args()[0].Value == 42
+  }))
+  s.True(fake.AssertPushedTimes(&jobs.SyncInvoice{}, 1))
+}
+```
+
+`AssertPushed`, `AssertPushedOn`, `AssertPushedTimes` and `AssertNothingPushed` inspect the pushed jobs. `Pushed()` returns the records, and each `Pushed` exposes the connection, queue, delay, arguments and chain. Only the first job of a chain is checked; use `HasChain` to assert the jobs after it.
+
+`DispatchSync` is not faked: it runs the job immediately, so use the real side effect or a separate assertion.
 
 ## `queue.Arg.Type` Supported Types
 

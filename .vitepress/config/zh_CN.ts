@@ -119,6 +119,10 @@ function sidebarGettingStarted(): DefaultTheme.SidebarItem[] {
     text: "目录结构",
     link: 'directory-structure'
   }, {
+    text: "Inertia",
+    base: "/zh_CN/",
+    link: "the-basics/inertia"
+  }, {
     text: "编译",
     link: 'compile'
   }, {
@@ -167,6 +171,9 @@ function sidebarFoundation(): DefaultTheme.SidebarItem[] {
     text: "服务提供者",
     link: 'service-providers'
   }, {
+    text: "模块",
+    link: 'modules'
+  }, {
     text: 'Facades',
     link: 'facades'
   }];
@@ -191,11 +198,8 @@ function sidebarBasic(): DefaultTheme.SidebarItem[] {
     text: "视图",
     link: 'views'
   }, {
-    text: "Vite",
+    text: "资源打包",
     link: 'vite'
-  }, {
-    text: "Inertia",
-    link: 'inertia'
   }, {
     text: 'Grpc',
     link: 'grpc'

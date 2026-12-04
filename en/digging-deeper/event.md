@@ -235,4 +235,24 @@ string
 
 ## Testing
 
-Use the Event fake to record dispatches instead of calling the listeners. See [Fakes](../testing/fakes.md#event).
+Use the Event fake to record dispatches instead of calling the listeners:
+
+```go
+func (s *ExampleTestSuite) TestOrderShippedEvent() {
+  fake := facades.Event().Fake()
+  s.T().Cleanup(fake.Reset)
+
+  result := facades.Event().Dispatch(&events.OrderShipped{}, []event.Arg{
+    {Type: "int", Value: 1},
+  })
+  s.False(result.Failed())
+
+  s.True(fake.AssertDispatched(&events.OrderShipped{}, func(d event.Dispatched) bool {
+    return d.HasArg(1)
+  }))
+  s.True(fake.AssertDispatchedTimes(&events.OrderShipped{}, 1))
+  s.True(fake.AssertNotDispatched(&events.OrderCancelled{}))
+}
+```
+
+`AssertDispatched` runs its function against every matching dispatch. `Dispatched()` returns the records, and each `Dispatched` exposes the event, its name and its arguments. `AssertListening` checks that a listener is registered for an event. Faked events do not reach their listeners.

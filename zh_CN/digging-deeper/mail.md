@@ -221,5 +221,24 @@ facades.Mail().
 
 ## 测试
 
-使用邮件伪对象记录已发送和已排队的邮件，而不是真正投递。参见[伪对象](../testing/fakes.md#邮件)。
+使用邮件伪对象记录已发送和已排队的邮件，而不是真正投递：
+
+```go
+func (s *ExampleTestSuite) TestInvoicePaidSendsMail() {
+  fake := facades.Mail().Fake()
+  s.T().Cleanup(fake.Reset)
+
+  s.Http(s.T()).Post("/invoices/1/pay", nil).AssertOk()
+
+  s.True(fake.AssertSent(func(m mail.Message) bool {
+    return m.HasTo("ana@example.com") && m.Subject == "Invoice paid"
+  }))
+  s.True(fake.AssertSentCount(1))
+  s.True(fake.AssertNothingQueued())
+}
+```
+
+`AssertSent` 和 `AssertQueued` 接收一个函数，参数是记录下来的 `mail.Message`。使用 `HasTo`、`HasCc`、`HasBcc` 和 `HasAttachment` 检查收件人和附件。`AssertNothingSent`、`AssertNothingQueued`、`AssertNothingOutgoing`、`AssertSentCount` 和 `AssertQueuedCount` 覆盖其余情况。
+
+伪对象会记录通过 facade 和[邮件通知](notifications.md#邮件通知)发送的邮件。消息保存渲染后的 HTML 和文本，因此可以在视图执行后对内容断言。
 

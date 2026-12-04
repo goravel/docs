@@ -150,6 +150,11 @@ function sidebarGettingStarted(): DefaultTheme.SidebarItem[] {
       link: 'directory-structure'
     },
     {
+      text: 'Inertia',
+      base: '/',
+      link: 'the-basics/inertia'
+    },
+    {
       text: 'Compile',
       link: 'compile'
     },
@@ -217,6 +222,10 @@ function sidebarFoundation(): DefaultTheme.SidebarItem[] {
       link: 'service-providers'
     },
     {
+      text: 'Modules',
+      link: 'modules'
+    },
+    {
       text: 'Facades',
       link: 'facades'
     }
@@ -250,12 +259,8 @@ function sidebarBasic(): DefaultTheme.SidebarItem[] {
       link: 'views'
     },
     {
-      text: 'Vite',
+      text: 'Asset Bundling',
       link: 'vite'
-    },
-    {
-      text: 'Inertia',
-      link: 'inertia'
     },
     {
       text: 'Grpc',
