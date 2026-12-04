@@ -150,11 +150,6 @@ function sidebarGettingStarted(): DefaultTheme.SidebarItem[] {
       link: 'directory-structure'
     },
     {
-      text: 'Inertia',
-      base: '/',
-      link: 'the-basics/inertia'
-    },
-    {
       text: 'Compile',
       link: 'compile'
     },

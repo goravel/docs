@@ -119,10 +119,6 @@ function sidebarGettingStarted(): DefaultTheme.SidebarItem[] {
     text: "目录结构",
     link: 'directory-structure'
   }, {
-    text: "Inertia",
-    base: "/zh_CN/",
-    link: "the-basics/inertia"
-  }, {
     text: "编译",
     link: 'compile'
   }, {
