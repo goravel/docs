@@ -10,7 +10,7 @@ Goravel 的广播允许你通过 WebSocket 向前端推送实时、持续更新�
 
 ## 安装
 
-广播 facade 默认未安装。使用 `package:install` 命令安装：
+广播在 goravel/goravel 应用中默认已安装，可以直接使用。如果你的项目没有安装，可运行：
 
 ```shell
 ./artisan package:install Broadcast

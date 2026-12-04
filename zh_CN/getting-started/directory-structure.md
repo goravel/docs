@@ -22,14 +22,11 @@ goravel/
 │   ├── models/                 # ORM 模型
 │   └── providers/              # 服务提供者
 ├── bootstrap/                  # 应用引导
-│   ├── app.go                  # 框架初始化
-│   └── modules.go              # 已注册模块（可选）
+│   └── app.go                  # 框架初始化
 ├── config/                     # 应用配置文件
 ├── database/                   # 数据库相关文件
 │   ├── migrations/             # 迁移文件
 │   ├── seeders/                # 数据填充
-├── modules/                    # 应用模块（可选）
-│   └── blog/                   # 一个模块，例如 blog
 ├── resources/                  # 资源
 │   └── views/                  # 视图
 ├── routes/                     # 路由

@@ -222,10 +222,6 @@ function sidebarFoundation(): DefaultTheme.SidebarItem[] {
       link: 'service-providers'
     },
     {
-      text: 'Modules',
-      link: 'modules'
-    },
-    {
       text: 'Facades',
       link: 'facades'
     }

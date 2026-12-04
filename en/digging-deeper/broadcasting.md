@@ -10,7 +10,7 @@ The core concepts are simple: clients connect to channels on the frontend, while
 
 ## Installation
 
-The broadcasting facade is not installed by default. Install it with the `package:install` command:
+Broadcasting is installed by default in the goravel/goravel application, so you can start using it right away. If your project does not have it, run:
 
 ```shell
 ./artisan package:install Broadcast
