@@ -167,9 +167,6 @@ function sidebarFoundation(): DefaultTheme.SidebarItem[] {
     text: "服务提供者",
     link: 'service-providers'
   }, {
-    text: "模块",
-    link: 'modules'
-  }, {
     text: 'Facades',
     link: 'facades'
   }];
