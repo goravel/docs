@@ -28,7 +28,7 @@
 
 ### 预编译语句缓存
 
-Goravel 可以为 Orm、其查询构建器和 Schema 操作缓存预编译语句（[goravel/framework#1636](https://github.com/goravel/framework/pull/1636)）。该缓存默认关闭。当同一段 SQL 会重复执行，且驱动或代理支持跨查询的预编译语句时，可以开启。
+Goravel 可以为 Orm、其查询构建器和 Schema 操作缓存预编译语句。该缓存默认关闭。当同一段 SQL 会重复执行，且驱动或代理支持跨查询的预编译语句时，可以开启。
 
 ```go
 "prepare_stmt": map[string]any{

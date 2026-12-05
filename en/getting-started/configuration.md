@@ -54,15 +54,14 @@ facades.Config().GetInt("app.int", 1)
 
 // Get the configuration of the bool type
 facades.Config().GetBool("app.debug", true)
-```
 
-Typed getters are also available for other common values:
-
-```go
+// Get the configuration of the int64, float64, duration and time types
 facades.Config().GetInt64("reporting.timeout", 30)
 facades.Config().GetFloat64("reporting.threshold", 0.75)
 facades.Config().GetDuration("reporting.interval", time.Minute)
 facades.Config().GetTime("reporting.started_at", time.Now())
+
+// Get the configuration of the slice and map types
 facades.Config().GetStringSlice("reporting.queues", []string{"default"})
 facades.Config().GetIntSlice("reporting.retries", []int{1, 2, 3})
 facades.Config().GetStringMap("reporting.headers")

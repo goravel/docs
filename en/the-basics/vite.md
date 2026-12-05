@@ -13,7 +13,7 @@ While the Vite dev server runs, the view functions point every tag at it and you
 Install the Vite service provider and facade:
 
 ```shell
-./artisan package:install Vite
+go run . artisan package:install Vite
 ```
 
 This creates `config/vite.go` and registers the provider in `bootstrap/providers.go`.
@@ -118,7 +118,7 @@ An Inertia app has its own entry point and root template; see [Inertia](#inertia
 The `vite:inputs` command prints the merged result as JSON, which is what the plugin reads:
 
 ```shell
-./artisan vite:inputs
+go run . artisan vite:inputs
 ```
 
 For a build that cannot run the application, save the command output and pass it to the plugin's `discovered` option. The command also shows what the plugin will build.
@@ -171,19 +171,19 @@ The Vite functions prefix every built URL with it. Leave it empty to serve asset
 Install the package:
 
 ```shell
-./artisan package:install github.com/goravel/inertia
+go run . artisan package:install github.com/goravel/inertia
 ```
 
 This registers the service provider and the `Inertia()` facade. Then scaffold the frontend:
 
 ```shell
-./artisan inertia:install
+go run . artisan inertia:install
 ```
 
 Vue 3 is the default. Use `--stack=react` for React:
 
 ```shell
-./artisan inertia:install --stack=react
+go run . artisan inertia:install --stack=react
 ```
 
 The command creates `config/inertia.go`, the root template at `resources/inertia/app.gohtml`, the JavaScript app under `resources/js`, demo pages and controllers, and `app/http/middleware/handle_inertia_requests.go`. It also adds the session and Inertia middleware to `routes/web.go`. Pass `--force` to overwrite existing files.

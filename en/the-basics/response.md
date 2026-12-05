@@ -131,8 +131,6 @@ ctx.Response().Stream(http.StatusCreated, func(w http.StreamWriter) error {
 })
 ```
 
-The fiber driver runs the writer in a background goroutine, so an error returned by the writer is logged by the driver instead of returned from the handler. The gin driver runs the writer in the request and returns its error from `Render`.
-
 ## Redirect
 
 ```go

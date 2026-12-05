@@ -13,7 +13,7 @@ The core concepts are simple: clients connect to channels on the frontend, while
 Broadcasting is installed by default in the goravel/goravel application, so you can start using it right away. If your project does not have it, run:
 
 ```shell
-./artisan package:install Broadcast
+go run . artisan package:install Broadcast
 ```
 
 This creates `config/broadcasting.go` and registers the `broadcasting.ServiceProvider` in `bootstrap/providers.go`.
@@ -31,8 +31,8 @@ This creates `config/broadcasting.go` and registers the `broadcasting.ServicePro
 Use the `make:event` Artisan command with the `--broadcast` flag to scaffold an event that implements the `ShouldBroadcast` contract:
 
 ```shell
-./artisan make:event OrderShipped --broadcast
-./artisan make:event OrderShipped --broadcast --now
+go run . artisan make:event OrderShipped --broadcast
+go run . artisan make:event OrderShipped --broadcast --now
 ```
 
 - `--broadcast` scaffolds an event with `BroadcastOn`, `BroadcastAs`, `BroadcastWith`, and `BroadcastWhen` methods, including a `var _ broadcasting.ShouldBroadcast = (*OrderShipped)(nil)` compile-time assertion.
@@ -164,7 +164,7 @@ func Boot() contractsfoundation.Application {
 For many channels, extract authorization into a class using the `make:channel` command:
 
 ```shell
-./artisan make:channel OrderChannel
+go run . artisan make:channel OrderChannel
 ```
 
 This generates a `ChannelAuthFunc` in `app/broadcasting`:

@@ -10,7 +10,7 @@ A notification describes the message itself. The notifiable (usually one of your
 
 ## Installation
 
-The notification facade is not installed by default. Install it with the `package:install` command:
+Notifications are installed by default in the `goravel/goravel` application, so you can start using them right away. `goravel/goravel-lite` does not include them; install the facade with the `package:install` command:
 
 ```shell
 go run . artisan package:install Notification
