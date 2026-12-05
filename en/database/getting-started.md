@@ -30,7 +30,7 @@ You can configure the database connection pool in the configuration file to impr
 
 ### Prepared Statements
 
-Goravel can cache prepared statements for the ORM, its query builder and schema operations ([goravel/framework#1636](https://github.com/goravel/framework/pull/1636)). The cache is off by default. Turn it on when the same SQL text runs many times and the driver or proxy supports prepared statements across queries.
+Goravel can cache prepared statements for the ORM, its query builder and schema operations. The cache is off by default. Turn it on when the same SQL text runs many times and the driver or proxy supports prepared statements across queries.
 
 ```go
 "prepare_stmt": map[string]any{

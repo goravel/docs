@@ -10,7 +10,7 @@ Goravel 的通知系统让你可以告知用户应用中发生的事情——订
 
 ## 安装
 
-通知 facade 默认未安装。使用 `package:install` 命令安装：
+通知在 `goravel/goravel` 应用中默认已安装，可以直接使用。`goravel/goravel-lite` 未包含它，请使用 `package:install` 命令安装通知 facade：
 
 ```shell
 go run . artisan package:install Notification

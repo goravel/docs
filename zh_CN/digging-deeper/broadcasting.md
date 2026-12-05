@@ -13,7 +13,7 @@ Goravel 的广播允许你通过 WebSocket 向前端推送实时、持续更新�
 广播在 goravel/goravel 应用中默认已安装，可以直接使用。如果你的项目没有安装，可运行：
 
 ```shell
-./artisan package:install Broadcast
+go run . artisan package:install Broadcast
 ```
 
 这会创建 `config/broadcasting.go` 并在 `bootstrap/providers.go` 中注册 `broadcasting.ServiceProvider`。
@@ -31,8 +31,8 @@ Goravel 的广播允许你通过 WebSocket 向前端推送实时、持续更新�
 使用 `make:event` Artisan 命令并加上 `--broadcast` 标志，生成实现 `ShouldBroadcast` 接口的事件：
 
 ```shell
-./artisan make:event OrderShipped --broadcast
-./artisan make:event OrderShipped --broadcast --now
+go run . artisan make:event OrderShipped --broadcast
+go run . artisan make:event OrderShipped --broadcast --now
 ```
 
 - `--broadcast` 生成带有 `BroadcastOn`、`BroadcastAs`、`BroadcastWith` 和 `BroadcastWhen` 方法的事件，并包含 `var _ broadcasting.ShouldBroadcast = (*OrderShipped)(nil)` 编译期断言。
@@ -164,7 +164,7 @@ func Boot() contractsfoundation.Application {
 频道较多时，可以使用 `make:channel` 命令把授权提取到类中：
 
 ```shell
-./artisan make:channel OrderChannel
+go run . artisan make:channel OrderChannel
 ```
 
 这会在 `app/broadcasting` 中生成 `ChannelAuthFunc`：

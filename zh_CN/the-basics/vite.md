@@ -13,7 +13,7 @@ Vite 开发服务器运行时，视图函数会把每个标签指向它，从而
 安装 Vite 服务提供者和 facade：
 
 ```shell
-./artisan package:install Vite
+go run . artisan package:install Vite
 ```
 
 这会创建 `config/vite.go` 并在 `bootstrap/providers.go` 中注册服务提供者。
@@ -118,7 +118,7 @@ Inertia 应用有自己的入口和根模板，参见 [Inertia](#inertia)。
 `vite:inputs` 命令以 JSON 打印合并结果，也就是插件读取的内容：
 
 ```shell
-./artisan vite:inputs
+go run . artisan vite:inputs
 ```
 
 对于无法运行应用的构建，请保存命令输出并传给插件的 `discovered` 选项。该命令也可以用来检查插件会构建什么。
@@ -171,19 +171,19 @@ Vite 函数会为每个构建 URL 添加该前缀。留空则从应用主机提�
 安装扩展包：
 
 ```shell
-./artisan package:install github.com/goravel/inertia
+go run . artisan package:install github.com/goravel/inertia
 ```
 
 这会注册服务提供者和 `Inertia()` facade。然后生成前端脚手架：
 
 ```shell
-./artisan inertia:install
+go run . artisan inertia:install
 ```
 
 默认使用 Vue 3。传入 `--stack=react` 使用 React：
 
 ```shell
-./artisan inertia:install --stack=react
+go run . artisan inertia:install --stack=react
 ```
 
 该命令会创建 `config/inertia.go`、`resources/inertia/app.gohtml` 根模板、`resources/js` 下的 JavaScript 应用、示例页面和控制器，以及 `app/http/middleware/handle_inertia_requests.go`。它还会把会话和 Inertia 中间件加入 `routes/web.go`。传入 `--force` 覆盖已存在的文件。

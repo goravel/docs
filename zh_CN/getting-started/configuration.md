@@ -53,15 +53,14 @@ facades.Config().GetInt("app.int", 1)
 
 // 获取布尔类型的配置
 facades.Config().GetBool("app.debug", true)
-```
 
-其他常见值也有对应的类型化获取方法：
-
-```go
+// 获取 int64、float64、duration 和 time 类型的配置
 facades.Config().GetInt64("reporting.timeout", 30)
 facades.Config().GetFloat64("reporting.threshold", 0.75)
 facades.Config().GetDuration("reporting.interval", time.Minute)
 facades.Config().GetTime("reporting.started_at", time.Now())
+
+// 获取切片和 map 类型的配置
 facades.Config().GetStringSlice("reporting.queues", []string{"default"})
 facades.Config().GetIntSlice("reporting.retries", []int{1, 2, 3})
 facades.Config().GetStringMap("reporting.headers")
