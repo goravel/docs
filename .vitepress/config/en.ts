@@ -190,6 +190,10 @@ function sidebarPrologue(): DefaultTheme.SidebarItem[] {
 function sidebarUpgrade(): DefaultTheme.SidebarItem[] {
   return [
     {
+      text: 'Upgrading To v1.19 From v1.18',
+      link: 'v1.19'
+    },
+    {
       text: 'Upgrading To v1.18 From v1.17',
       link: 'v1.18'
     },
@@ -252,6 +256,10 @@ function sidebarBasic(): DefaultTheme.SidebarItem[] {
       link: 'views'
     },
     {
+      text: 'Asset Bundling',
+      link: 'vite'
+    },
+    {
       text: 'Grpc',
       link: 'grpc'
     },
@@ -285,12 +293,20 @@ function sidebarAdvanced(): DefaultTheme.SidebarItem[] {
       link: 'event'
     },
     {
+      text: 'Broadcasting',
+      link: 'broadcasting'
+    },
+    {
       text: 'File Storage',
       link: 'filesystem'
     },
     {
       text: 'Mail',
       link: 'mail'
+    },
+    {
+      text: 'Notifications',
+      link: 'notifications'
     },
     {
       text: 'Queues',
