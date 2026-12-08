@@ -491,7 +491,7 @@ err := facades.Orm().Query().FirstOrFail(&user)
 ```go
 var users []models.User
 facades.Orm().Query().Model(&models.User{}).When(minAge > 0, func(query orm.Query) orm.Query {
-  return query.Where("age", ">=", minAge)
+  return query.Where("age >= ?", minAge)
 }).Get(&users)
 
 facades.Orm().Query().Model(&models.User{}).When(filter.Name != "", func(query orm.Query) orm.Query {

@@ -52,7 +52,10 @@ import (
   "strconv"
 
   "github.com/goravel/framework/broadcasting"
+  contractsbroadcasting "github.com/goravel/framework/contracts/broadcasting"
 )
+
+var _ contractsbroadcasting.ShouldBroadcast = (*OrderShipped)(nil)
 
 type OrderShipped struct {
   OrderID int
