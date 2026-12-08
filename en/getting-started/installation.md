@@ -1,5 +1,13 @@
 # Installation
 
+## Project Status {#project-status}
+
+Laravel has released [Laravel for Go](https://laravel.com/go), which brings Laravel's structure to Go. That's the goal Goravel started with.
+
+Goravel continues to be maintained. We fix bugs in each release for [12 months](../prologue/releases.md#support-policy) after it ships. New features are still welcome from the community: open a pull request and we'll review it.
+
+If you use Goravel and want to help maintain it, you're welcome to join us. The [Contribution Guide](../prologue/contributions.md) shows where to send a pull request.
+
 ## Server Requirements
 
 - Golang >= 1.25

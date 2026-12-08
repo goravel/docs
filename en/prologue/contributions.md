@@ -1,15 +1,6 @@
 # Contribution Guide
 
-Goravel welcomes rich and diverse contributions from different talents, such as coding, translations, articles, tutorials, etc. After completing two features(5 `Good First Issue` == 1 `Feature`), you will be recognized as a core contributor. By completing one feature every three months, you can maintain this status.
-
-Let's make Goravel more efficient together!
-
-## Reward
-
-- Core developers will be eligible for benefits when Goravel benefits in the future.
-- After completing a `Feature`, you will receive an official Goravel T-Shirt, with a maximum of 1 per major version release cycle. (PS: Because of the difference of country, you may need to help us to find a suitable supplier.)
-
-<p align="left"><img src="/t-shirt.jpg" width="500"></p>
+Goravel welcomes rich and diverse contributions from different talents, such as coding, translations, articles, tutorials, etc. To send a change, open a pull request in the matching repository of the [goravel](https://github.com/goravel) organization on GitHub, such as `goravel/framework` for the framework or `goravel/docs` for these docs.
 
 ## Core Developers
 
