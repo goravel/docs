@@ -29,7 +29,7 @@ const zh_CN: Dict = {
     '路由、ORM、验证、队列、事件与缓存，尽在一个框架之中。',
   'Get started': '快速开始',
   'Project status': '项目状态',
-  'Laravel for Go is now official, and Goravel stays maintained.': 'Laravel for Go 已正式发布，Goravel 仍会继续维护。',
+  'Laravel for Go is now official, and Goravel continues to be maintained.': 'Laravel for Go 已正式发布，Goravel 仍会继续维护。',
   'Compare with Laravel': '与 Laravel 对比',
   'Start with the core.': '从核心开始。',
   'facades installed': '个门面已安装',

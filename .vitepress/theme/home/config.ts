@@ -30,7 +30,7 @@ export const HERO = {
   title: ['Familiar structure.', 'Native Go.'],
   lead: 'Routing, an ORM, validation, queues, events and cache, in one framework.',
   notice: {
-    text: 'Laravel for Go is now official, and Goravel stays maintained.',
+    text: 'Laravel for Go is now official, and Goravel continues to be maintained.',
     link: '/getting-started/installation.html#project-status'
   },
   cta: { text: 'Get started', link: '/getting-started/installation.html' },

@@ -1,6 +1,6 @@
 # Contribution Guide
 
-Goravel continues to be maintained. We fix bugs and review pull requests, and new features are still welcome from the community.
+Goravel welcomes rich and diverse contributions from different talents, such as coding, translations, articles, tutorials, etc.
 
 To send a change, open a pull request in the matching repository of the [goravel](https://github.com/goravel) organization on GitHub, such as `goravel/framework` for the framework or `goravel/docs` for these docs.
 

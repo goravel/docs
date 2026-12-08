@@ -2,12 +2,11 @@
 
 ## Versioning Scheme
 
-Goravel 1.19 ships in Q1 2027, the last release on the half-year schedule (~Q1 and ~Q3). Versions after 1.19 have no fixed release date. Patch releases may be released as often as every week. Patch releases should never contain breaking changes.
+Goravel releases ship in ~Q2 or ~Q4 if there are major features, while patch releases may be released as often as every week. Patch releases should never contain breaking changes.
 
 ## Support Policy
 
 The maintainers review pull requests and fix bugs. New features come from the community and are merged after review.
-
 For all Goravel releases, bug fixes are provided for 12 months.
 
 | Version | Golang | Release      | Bug Fixes Until |
