@@ -2,7 +2,7 @@
 
 ## Versioning Scheme
 
-Goravel releases ship in ~Q2 or ~Q4 if there are major features, while patch releases may be released as often as every week. Patch releases should never contain breaking changes.
+Goravel 1.19 ships in Q1 2027, the last release on the half-year schedule (~Q1 and ~Q3). After 1.19, Goravel releases ship in ~Q2 or ~Q4 if there are major features, while patch releases may be released as often as every week. Patch releases should never contain breaking changes.
 
 ## Support Policy
 
