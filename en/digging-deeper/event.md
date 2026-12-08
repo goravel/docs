@@ -41,8 +41,6 @@ To register a listener at runtime, pass the same registration to `facades.Event(
 err := facades.Event().Listen(event.On(event.Of(&events.OrderShipped{}), &listeners.SendShipmentNotification{}))
 ```
 
-`WithEvents` and `facades.Event().Register()` still work but are deprecated. They can only register programmatic events and listeners, not names, wildcards or closures. Use `WithEventListeners` or `facades.Event().Listen()` instead.
-
 ### Generating Events & Listeners
 
 You can use the `make:event` and `make:listener` Artisan commands to generate individual events and listeners:
@@ -117,12 +115,6 @@ func (receiver *SendShipmentNotification) Handle(eventName string, args ...any) 
 
 The event name is what a wildcard listener is matched against. The event object does not cross the queue: a queued listener runs in another process, so every value it needs must travel in `args`.
 
-### Stopping The Propagation Of An Event
-
-`Dispatch` runs every listener and collects their errors. Returning an error from `Handle` does not stop the remaining listeners. Inspect the result to see which ones failed.
-
-The deprecated `Job` keeps its fail-fast behaviour: it stops at the first listener error so the jobs behind it are not queued.
-
 ## Queued Event Listeners
 
 Queueing listeners can be beneficial if your listener is going to perform a slow task such as sending an email or making an HTTP request. Before using queued listeners, make sure to [configure your queue](queues.md) and start a queue worker on your server or local development environment.
@@ -183,8 +175,6 @@ func (r UserController) Show(ctx http.Context) {
 `Dispatch(event.Name("user.created"), ...)` targets an event by name, and its listeners receive the name string.
 
 `event.Result` exposes `Failed()`, `Error()` and `Errors()`. `Error()` joins the errors of every failed listener; `Errors()` returns them one by one.
-
-The deprecated `facades.Event().Job(...).Dispatch()` still works and stops at the first error.
 
 ## Wildcard Listeners
 

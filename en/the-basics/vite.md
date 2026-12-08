@@ -10,7 +10,7 @@ While the Vite dev server runs, the view functions point every tag at it and you
 
 ## Installation
 
-Install the Vite service provider and facade:
+Vite is installed by default in the `goravel/goravel` application, so you can start using it right away. `goravel/goravel-lite` does not include it; install the facade with the `package:install` command:
 
 ```shell
 go run . artisan package:install Vite

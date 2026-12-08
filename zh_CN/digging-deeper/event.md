@@ -41,8 +41,6 @@ func Boot() contractsfoundation.Application {
 err := facades.Event().Listen(event.On(event.Of(&events.OrderShipped{}), &listeners.SendShipmentNotification{}))
 ```
 
-`WithEvents` 和 `facades.Event().Register()` 仍然可用，但已废弃。它们只能注册编程式事件与监听器，不能注册名称、通配符或闭包。请改用 `WithEventListeners` 或 `facades.Event().Listen()`。
-
 ### 生成事件和监听器
 
 你可以使用 `make:event` 以及 `make:listener` 用于生成单个事件和监听器的 `Artisan` 命令：
@@ -117,12 +115,6 @@ func (receiver *SendShipmentNotification) Handle(eventName string, args ...any) 
 
 事件名就是通配符监听器匹配的值。事件对象不会跨队列传递：排队的监听器在另一个进程中运行，所以它需要的每个值都必须放在 `args` 中。
 
-### 停止事件传播
-
-`Dispatch` 会运行所有监听器并收集它们的错误。从 `Handle` 返回错误不会停止其他监听器。可以检查返回值来了解哪些监听器失败。
-
-已废弃的 `Job` 保留快速失败行为：它在第一个监听器出错时停止，后面的任务不会被加入队列。
-
 ## 事件监听器队列
 
 如果侦听器执行缓慢的任务如发送电子邮件或发出 HTTP 请求，你可以将任务丢给队列处理。 在开始使用队列监听器之前，请确保在你的服务器或者本地开发环境中 [配置队列](queues.md) 并启动一个队列监听器。
@@ -183,8 +175,6 @@ func (r UserController) Show(ctx http.Context) {
 `Dispatch(event.Name("user.created"), ...)` 按名称选择事件，它的监听器接收名称字符串。
 
 `event.Result` 提供 `Failed()`、`Error()` 和 `Errors()`。`Error()` 合并每个失败监听器的错误；`Errors()` 逐个返回它们。
-
-已废弃的 `facades.Event().Job(...).Dispatch()` 仍然可用，并在第一个错误时停止。
 
 ## 通配符监听器
 

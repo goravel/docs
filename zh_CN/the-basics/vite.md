@@ -10,7 +10,7 @@ Vite 开发服务器运行时，视图函数会把每个标签指向它，从而
 
 ## 安装
 
-安装 Vite 服务提供者和 facade：
+Vite 在 `goravel/goravel` 应用中默认已安装，可以直接使用。`goravel/goravel-lite` 未包含它，请使用 `package:install` 命令安装 Vite facade：
 
 ```shell
 go run . artisan package:install Vite
