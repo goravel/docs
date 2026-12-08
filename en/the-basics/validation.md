@@ -458,7 +458,7 @@ The `size`, `min`, `max`, `between`, `gt`, `gte`, `lt`, and `lte` rules are type
 
 The `exists` rule uses `exists:table,column1,column2,...`. The `unique` rule uses `unique:table,column,idColumn,except1,except2,...`. Both rules support `connection.table` syntax for the table parameter.
 
-When the value is an array or slice, each element is checked in turn: every element must exist in the table for `exists`, and every element must be absent for `unique`. Values are compared as strings, so numeric IDs and string IDs behave the same. The other parameters keep their existing meaning: the table and columns for `exists`, and the table, column, ID column and except values for `unique`.
+When the value is an array or slice, each element is checked in turn: every element must exist in the table for `exists`, and every element must be absent for `unique`. Values are compared as strings, so numeric IDs and string IDs behave the same. An empty array fails both rules. The other parameters keep their existing meaning: the table and columns for `exists`, and the table, column, ID column and except values for `unique`.
 
 The `active_url` rule performs a DNS lookup for the URL host. Use it carefully on request hot paths because DNS resolution can add latency.
 

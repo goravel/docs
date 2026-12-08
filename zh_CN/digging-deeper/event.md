@@ -8,7 +8,7 @@ Goravel 的事件系统提供了一个简单的观察者模式的实现，允许
 
 ## 注册事件和监听器
 
-在 `bootstrap/app.go` 中使用 `WithEventListeners` 注册应用监听器。每个 `event.On`、`event.OnFunc` 或 `event.Handle` 调用返回一个注册，每个注册通过 `event.Name` 或 `event.Of` 选择事件：
+在 `bootstrap/app.go` 中使用 `WithEventListeners` 注册应用监听器。回调为每个 `event.On`、`event.OnFunc` 或 `event.Handle` 调用返回一个注册，每个注册通过 `event.Name` 或 `event.Of` 选择事件。`event.Handle` 从函数类型获取目标：
 
 ```go
 func Boot() contractsfoundation.Application {
@@ -255,6 +255,6 @@ func (s *ExampleTestSuite) TestOrderShippedEvent() {
 }
 ```
 
-`AssertDispatched` 会对每个匹配的调度运行其函数。`Dispatched()` 返回记录，每个 `Dispatched` 暴露 `Target()`、`Name()`、`Args()`、`Arg()` 和 `HasArg()`，而不是事件值。`Fake(event.Name("user.created"))` 只伪装该目标，`AssertListening` 检查监听器是否已注册到事件，`AssertListeningSignature` 按签名检查。被伪装的事件不会到达监听器。
+`AssertDispatched` 会对每个匹配的调度运行其函数。`Dispatched(event.Of(&events.OrderShipped{}))` 返回记录，每个 `Dispatched` 暴露 `Target()`、`Name()`、`Args()`、`Arg()` 和 `HasArg()`，而不是事件值。`Fake(event.Name("user.created"))` 只伪装该目标，`AssertListening` 检查监听器是否已注册到事件，`AssertListeningSignature` 按签名检查。被伪装的事件不会到达监听器。
 
 伪对象记录每次调度而不调用监听器，`t.Cleanup(fake.Reset)` 在测试结束时恢复真实调度器。

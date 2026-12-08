@@ -8,7 +8,7 @@ Events serve as a great way to decouple various aspects of your application, as 
 
 ## Register Events & Listeners
 
-Register application listeners in `bootstrap/app.go` with `WithEventListeners`. It returns one registration per `event.On`, `event.OnFunc` or `event.Handle` call, and each registration selects its event with `event.Name` or `event.Of`:
+Register application listeners in `bootstrap/app.go` with `WithEventListeners`. The callback returns one registration per `event.On`, `event.OnFunc` or `event.Handle` call, and each registration selects its event with `event.Name` or `event.Of`. `event.Handle` takes its target from the function type:
 
 ```go
 func Boot() contractsfoundation.Application {
@@ -255,6 +255,6 @@ func (s *ExampleTestSuite) TestOrderShippedEvent() {
 }
 ```
 
-`AssertDispatched` runs its function against every matching dispatch. `Dispatched()` returns the records, and each `Dispatched` exposes `Target()`, `Name()`, `Args()`, `Arg()` and `HasArg()`, not the event value. `Fake(event.Name("user.created"))` fakes only that target, `AssertListening` checks that a listener is registered for an event, and `AssertListeningSignature` checks it by signature. Faked events do not reach their listeners.
+`AssertDispatched` runs its function against every matching dispatch. `Dispatched(event.Of(&events.OrderShipped{}))` returns the records, and each `Dispatched` exposes `Target()`, `Name()`, `Args()`, `Arg()` and `HasArg()`, not the event value. `Fake(event.Name("user.created"))` fakes only that target, `AssertListening` checks that a listener is registered for an event, and `AssertListeningSignature` checks it by signature. Faked events do not reach their listeners.
 
 A fake records each dispatch instead of calling listeners, and `t.Cleanup(fake.Reset)` restores the real dispatcher when the test ends.
