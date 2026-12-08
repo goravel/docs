@@ -8,17 +8,18 @@ Goravel 的事件系统提供了一个简单的观察者模式的实现，允许
 
 ## 注册事件和监听器
 
-使用 `facades.Event().Listen()` 注册监听器。它接收事件与监听器，并在注册永远不会触发时返回错误：
+在 `bootstrap/app.go` 中使用 `WithEventListeners` 注册应用监听器。每个 `event.On`、`event.OnFunc` 或 `event.Handle` 调用返回一个注册，每个注册通过 `event.Name` 或 `event.Of` 选择事件：
 
 ```go
 func Boot() contractsfoundation.Application {
   return foundation.Setup().
-    WithCallback(func() {
-      if err := facades.Event().Listen(
-        &events.OrderShipped{},
-        listeners.NewSendShipmentNotification(),
-      ); err != nil {
-        panic(err)
+    WithEventListeners(func() []event.Registration {
+      return []event.Registration{
+        event.On(event.Name("user.created"), &listeners.SendWelcomeMail{}),
+        event.On(event.Of(&events.OrderShipped{}), &listeners.SendShipmentNotification{}),
+        event.OnFunc(event.Name("user.*"), func(evt any, args ...any) error {
+          return nil
+        }),
       }
     }).
     WithConfig(config.Boot).
@@ -26,24 +27,21 @@ func Boot() contractsfoundation.Application {
 }
 ```
 
-第一个参数可以是字符串事件名、事件值、它们的切片，或者通配符模式。监听器可以是 `event.Listener` 值、`func(any, ...any) error` 闭包，或者带类型的 `func(*OrderShipped) error` 闭包：
+- `event.On` 接收 `event.Listener` 指针，例如由 `make:listener` 生成的监听器。
+- `event.OnFunc` 接收 `func(event any, args ...any) error` 闭包。
+- `event.Handle` 接收带类型的 `func(*SomeEvent) error`，该类型需要实现 `event.Event`。
+- `event.Name("user.created")` 按名称选择事件，`event.Name("user.*")` 是通配符模式。
+- `event.Of(&events.OrderShipped{})` 按事件值选择事件。
+
+回调在构建时运行一次，此时所有服务提供者都已启动，因此可以使用 facade。
+
+要在运行时注册监听器，把同样的注册传给 `facades.Event().Listen()`。当注册永远不会触发时，它会返回错误：
 
 ```go
-facades.Event().Listen("user.created", &listeners.SendWelcomeMail{})
-facades.Event().Listen("user.*", func(evt any, args ...any) error {
-  return nil
-})
-facades.Event().Listen(func(evt *events.UserCreated) error {
-  return nil
-})
-facades.Event().Listen([]string{"user.created", "user.updated"}, &listeners.AuditLogger{})
+err := facades.Event().Listen(event.On(event.Of(&events.OrderShipped{}), &listeners.SendShipmentNotification{}))
 ```
 
-带类型的闭包从参数类型解析事件。它不能注册到其他事件或通配符上。
-
-`Listen` 在注册前会校验每个事件和监听器。空监听器、值类型监听器、空签名或未知事件都会返回错误。
-
-`WithEvents` 和 `facades.Event().Register()` 仍然可用，但已废弃。它们只能注册编程式事件与监听器，不能注册字符串事件、通配符或闭包。
+`WithEvents` 和 `facades.Event().Register()` 仍然可用，但已废弃。它们只能注册编程式事件与监听器，不能注册名称、通配符或闭包。请改用 `WithEventListeners` 或 `facades.Event().Listen()`。
 
 ### 生成事件和监听器
 
@@ -59,7 +57,7 @@ facades.Event().Listen([]string{"user.created", "user.updated"}, &listeners.Audi
 
 ## 定义事件
 
-事件类是一个保存事件相关信息的容器。一个普通的 struct 就足够了：
+事件类是一个保存事件相关信息的容器：
 
 ```go
 package events
@@ -69,21 +67,23 @@ type OrderShipped struct {
 }
 ```
 
-事件可以实现 `event.Event`。它的 `Handle` 方法接收并返回 `[]event.Arg`，处理后的参数会传给每个监听器：
+普通的 struct 只有在使用名称目标时才足够。传给 `event.Of` 的事件值，或使用 `event.Handle` 构建的带类型监听器，需要类型实现 `event.Event`。它的 `Handle` 方法接收并返回 `[]event.Arg`，处理后的参数会传给每个监听器：
 
 ```go
 package events
 
 import "github.com/goravel/framework/contracts/event"
 
-type OrderShipped struct{}
+type OrderShipped struct {
+  OrderID int
+}
 
 func (receiver *OrderShipped) Handle(args []event.Arg) ([]event.Arg, error) {
   return args, nil
 }
 ```
 
-事件名是包路径加类型名，例如 `github.com/acme/app/events.OrderShipped`。两个都叫 `events` 的包不会冲突。
+事件值目标的名称是包路径加类型名，例如 `github.com/acme/app/events.OrderShipped`。两个都叫 `events` 的包不会冲突。名称目标使用传给 `event.Name` 的字符串。
 
 ## 定义监听器
 
@@ -169,8 +169,8 @@ import (
 type UserController struct{}
 
 func (r UserController) Show(ctx http.Context) {
-  result := facades.Event().Dispatch(&events.OrderShipped{}, []event.Arg{
-    {Type: "int", Value: 1},
+  result := facades.Event().Dispatch(event.Of(&events.OrderShipped{}), event.Arg{
+    Type: "int", Value: 1,
   })
 
   if result.Failed() {
@@ -179,6 +179,8 @@ func (r UserController) Show(ctx http.Context) {
   }
 }
 ```
+
+`Dispatch(event.Name("user.created"), ...)` 按名称选择事件，它的监听器接收名称字符串。
 
 `event.Result` 提供 `Failed()`、`Error()` 和 `Errors()`。`Error()` 合并每个失败监听器的错误；`Errors()` 逐个返回它们。
 
@@ -189,11 +191,11 @@ func (r UserController) Show(ctx http.Context) {
 像 `user.*` 这样的模式会匹配所有以 `user.` 开头的事件名。通配符监听器接收匹配到的事件名：
 
 ```go
-facades.Event().Listen("user.*", func(evt any, args ...any) error {
+facades.Event().Listen(event.OnFunc(event.Name("user.*"), func(evt any, args ...any) error {
   facades.Log().Info(evt.(string))
 
   return nil
-})
+}))
 ```
 
 重叠的模式按注册顺序运行。精确监听器先于通配符监听器运行。
@@ -240,19 +242,19 @@ func (s *ExampleTestSuite) TestOrderShippedEvent() {
   fake := facades.Event().Fake()
   s.T().Cleanup(fake.Reset)
 
-  result := facades.Event().Dispatch(&events.OrderShipped{}, []event.Arg{
-    {Type: "int", Value: 1},
+  result := facades.Event().Dispatch(event.Of(&events.OrderShipped{}), event.Arg{
+    Type: "int", Value: 1,
   })
   s.False(result.Failed())
 
-  s.True(fake.AssertDispatched(&events.OrderShipped{}, func(d event.Dispatched) bool {
+  s.True(fake.AssertDispatched(event.Of(&events.OrderShipped{}), func(d event.Dispatched) bool {
     return d.HasArg(1)
   }))
-  s.True(fake.AssertDispatchedTimes(&events.OrderShipped{}, 1))
-  s.True(fake.AssertNotDispatched(&events.OrderCancelled{}))
+  s.True(fake.AssertDispatchedTimes(event.Of(&events.OrderShipped{}), 1))
+  s.True(fake.AssertNotDispatched(event.Of(&events.OrderCancelled{})))
 }
 ```
 
-`AssertDispatched` 会对每个匹配的调度运行其函数。`Dispatched()` 返回记录，每个 `Dispatched` 暴露事件、名称和参数。`AssertListening` 检查监听器是否已注册到事件。被伪装的事件不会到达监听器。
+`AssertDispatched` 会对每个匹配的调度运行其函数。`Dispatched()` 返回记录，每个 `Dispatched` 暴露 `Target()`、`Name()`、`Args()`、`Arg()` 和 `HasArg()`，而不是事件值。`Fake(event.Name("user.created"))` 只伪装该目标，`AssertListening` 检查监听器是否已注册到事件，`AssertListeningSignature` 按签名检查。被伪装的事件不会到达监听器。
 
 伪对象记录每次调度而不调用监听器，`t.Cleanup(fake.Reset)` 在测试结束时恢复真实调度器。

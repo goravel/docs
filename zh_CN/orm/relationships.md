@@ -545,6 +545,47 @@ err := facades.Orm().Query().Model(&models.User{}).Where("name", "Goravel").OrHa
 关联是在查询的模型上解析的，模型可以通过 `Model` 设置，也可以由传给 `Find`、`First` 等方法的目标决定。如果没有模型，或者关联模型使用了另一个数据库连接，查询会返回错误。
 :::
 
+## 关联记录计数
+
+`WithCount` 在模型的自身列旁边选择关联记录的数量，因此列表页不需要每行执行一次查询。模型需要为每个计数列提供一个字段：
+
+```go
+type User struct {
+  orm.Model
+  Name  string
+  Posts []*Post
+
+  PostsCount int64 `gorm:"->"`
+}
+```
+
+列名是关联名的蛇形命名加 `_count`，所以 `Posts` 变成 `posts_count`：
+
+```go
+var users []models.User
+err := facades.Orm().Query().Model(&models.User{}).WithCount("Posts").Find(&users)
+// SELECT `users`.*, (SELECT COUNT(*) FROM `posts` WHERE `posts`.`user_id` = `users`.`id`) AS `posts_count` FROM `users`
+
+users[0].PostsCount // 3
+```
+
+使用 `as` 命名列，使用回调限制被计数的记录：
+
+```go
+err := facades.Orm().Query().Model(&models.User{}).
+  WithCount("Posts as published_count", func(query orm.Query) orm.Query {
+    return query.Where("published", true)
+  }).
+  Find(&users)
+// SELECT `users`.*, (SELECT COUNT(*) FROM `posts` WHERE `published` = true AND `posts`.`user_id` = `users`.`id`) AS `published_count` FROM `users`
+```
+
+- 关联是 Go 字段名，与 `With` 中相同。
+- 为另一个关联或另一个带条件的计数再次调用 `WithCount`。
+- 查询需要模型，与 `Has` 一样。
+- struct 目标需要为每个计数列提供字段；否则查询会返回错误。`gorm:"->"` 标签让 GORM 读取该列而不写入它。
+- `WithCount` 适用于一对一、一对多、属于、多对多和多态关联。
+
 ## 预加载
 
 预加载为多个模型的查询提供方便，同时减轻了 `N + 1` 查询问题。 为了说明 `N + 1` 查询问题，请参考属于 `Author` 模型的 `Book` 模型：

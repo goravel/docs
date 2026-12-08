@@ -338,6 +338,7 @@ facades.Orm().Query().WithoutGlobalScopes("name").Get(&users)
 | WhereJsonDoesntContainKey   | [查询条件](#where-条件)             |
 | WhereJsonLength             | [查询条件](#where-条件)             |
 | WithoutEvents               | [静默事件](#静默事件)                 |
+| WithCount                   | [关联记录计数](relationships.md#关联记录计数) |
 | WithTrashed                 | [查询软删除](#查询软删除)               |
 
 ## 查询构造器

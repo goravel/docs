@@ -458,6 +458,8 @@ rules := map[string]any{
 
 `exists` 规则使用 `exists:table,column1,column2,...`。`unique` 规则使用 `unique:table,column,idColumn,except1,except2,...`。这两个规则都支持 `connection.table` 语法作为表参数。
 
+当值为数组或切片时，会逐个检查每个元素：`exists` 要求每个元素都存在于表中，`unique` 要求每个元素都不存在。值按字符串比较，因此数字 ID 和字符串 ID 的行为相同。其他参数保持原有含义：`exists` 的表和列，以及 `unique` 的表、列、ID 列和排除值。
+
 `active_url` 规则会执行 DNS 查找 URL 主机。请谨慎在请求热路径上使用它，因为 DNS 解析可能会增加延迟。
 
 ### 已弃用的规则别名

@@ -545,6 +545,47 @@ err := facades.Orm().Query().Model(&models.User{}).Where("name", "Goravel").OrHa
 The relation is resolved on the model of the query, set with `Model` or by the destination passed to `Find`, `First` or a similar method. Without one, or when the related model uses another database connection, the query returns an error.
 :::
 
+## Counting Related Records
+
+`WithCount` selects the number of related records next to the model's own columns, so a list page does not need one query per row. The model needs a field for each count column:
+
+```go
+type User struct {
+  orm.Model
+  Name  string
+  Posts []*Post
+
+  PostsCount int64 `gorm:"->"`
+}
+```
+
+The column is the relationship in snake case plus `_count`, so `Posts` becomes `posts_count`:
+
+```go
+var users []models.User
+err := facades.Orm().Query().Model(&models.User{}).WithCount("Posts").Find(&users)
+// SELECT `users`.*, (SELECT COUNT(*) FROM `posts` WHERE `posts`.`user_id` = `users`.`id`) AS `posts_count` FROM `users`
+
+users[0].PostsCount // 3
+```
+
+Use `as` to name the column, and a callback to limit the counted rows:
+
+```go
+err := facades.Orm().Query().Model(&models.User{}).
+  WithCount("Posts as published_count", func(query orm.Query) orm.Query {
+    return query.Where("published", true)
+  }).
+  Find(&users)
+// SELECT `users`.*, (SELECT COUNT(*) FROM `posts` WHERE `published` = true AND `posts`.`user_id` = `users`.`id`) AS `published_count` FROM `users`
+```
+
+- The relationship is the Go field name, as in `With`.
+- Call `WithCount` again for another relation or another filtered count.
+- The query needs a model, like `Has`.
+- A struct destination needs a field for every count column; otherwise the query returns an error. The `gorm:"->"` tag makes GORM read the column without writing it.
+- `WithCount` works for has one, has many, belongs to, many to many and polymorphic relations.
+
 ## Eager Loading
 
 Eager loading conveniences for querying multiple models, and alleviates the "N + 1" query problem. To illustrate the N + 1 query problem, consider a `Book` model that "belongs to" an `Author` model:

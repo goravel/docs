@@ -338,6 +338,7 @@ facades.Orm().Query().WithoutGlobalScopes("name").Get(&users)
 | WhereJsonDoesntContainKey   | [WhereJsonDoesntContainKey](#where)                                           |
 | WhereJsonLength             | [WhereJsonLength](#where)                                                     |
 | WithoutEvents               | [Muting events](#muting-events)                                               |
+| WithCount                   | [Counting Related Records](relationships.md#counting-related-records)         |
 | WithTrashed                 | [Query soft delete data](#query-soft-delete-data)                             |
 
 ## Query Builder
