@@ -4,9 +4,7 @@
 
 ## 简介
 
-Goravel 的通知系统让你可以告知用户应用中发生的事情——订单已发货、收到付款、有新消息等待。你不需要为每种消息分别接入具体的投递机制，而是为每条消息编写一个通知类，让 Goravel 通过你选择的通道投递：`mail`、`database` 或你自己的自定义通道。
-
-通知描述消息本身。可通知对象（通常是你的某个模型）告诉 Goravel *在哪里* 投递。`facades.Notification()` 是发送入口。
+通知是一条交给 Goravel 投递的消息。通知类描述这条消息，并列出它经过的通道；可通知对象（通常是你的某个模型）为每个通道提供地址。`facades.Notification()` 是发送入口。
 
 ## 安装
 
@@ -93,57 +91,11 @@ func (r *OrderShipped) Via(notifiable notification.Notifiable) []string {
 
 根据返回的通道，通知必须实现对应的数据方法：
 
-| 通道       | 接口                    | 方法                                                                                              |
-| ---------- | ----------------------- | ------------------------------------------------------------------------------------------------- |
-| `mail`     | `MailableNotification`  | `ToMail(notifiable notification.Notifiable) notification.MailMessage`                             |
-| `database` | `DatabaseNotification`  | `ToDatabase(notifiable notification.Notifiable) map[string]any`                                   |
-| 自定义     | —                       | 由你的[自定义通道](#自定义通道)实现定义                                                           |
-
-### 可选接口
-
-实现以下可选接口可以自定义通知的发送方式：
-
-| 接口                                 | 方法                                                      | 用途                                                                                 |
-| ------------------------------------ | --------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| `NotificationWithID`                 | `ID() string`                                             | 通知的自定义 ID（数据库通道使用）；默认为 UUID                                      |
-| `NotificationWithShouldSend`         | `ShouldSend(notifiable notification.Notifiable, channel string) bool` | 返回 `false` 时跳过该通道的投递                                        |
-| `NotificationWithAfterSending`       | `AfterSending(notifiable notification.Notifiable, channel string) error` | 通道成功投递后运行钩子                                            |
-| `NotificationWithDatabaseConnection` | `DatabaseConnection() string`                             | 通知记录应存储的数据库连接；`""` 表示默认连接                                        |
-| `ShouldQueue`                        | `OnQueue() string`, `OnConnection() string`               | 把通知加入队列而不是同步发送                                                         |
-| `NotificationWithTries`              | `Tries(channel string) int`                               | 指定通道的最大尝试次数；`0`（或未实现）表示未声明重试策略，使用队列工作器的 `Tries` 配置 |
-| `NotificationWithBackoff`            | `Backoff(channel string) []time.Duration`                 | 指定通道每次重试前的延迟，按顺序使用，最后一个值重复。适用于每次重试，无论上限来自通知自己的 `Tries` 还是队列工作器的 `Tries` |
-
-```go
-// A custom ID used as the notifications table primary key.
-func (r *Welcome) ID() string {
-  return "welcome-notification"
-}
-
-// Skip delivery for the given channel when returning false.
-func (r *OrderShipped) ShouldSend(notifiable notification.Notifiable, channel string) bool {
-  return r.OrderID != ""
-}
-
-// Run a hook after a successful channel delivery.
-func (r *OrderShipped) AfterSending(notifiable notification.Notifiable, channel string) error {
-  return nil
-}
-
-// Store the notification on a non-default connection.
-func (r *OrderProcessed) DatabaseConnection() string {
-  return "reporting"
-}
-
-// Cap queued delivery attempts for the channel at 3.
-func (r *OrderProcessed) Tries(channel string) int {
-  return 3
-}
-
-// Wait 10s then 30s between attempts; the last value repeats.
-func (r *OrderProcessed) Backoff(channel string) []time.Duration {
-  return []time.Duration{10 * time.Second, 30 * time.Second}
-}
-```
+| 通道       | 接口                    | 方法                                                                                              | 收件人看到什么                     |
+| ---------- | ----------------------- | ------------------------------------------------------------------------------------------------- | ---------------------------------- |
+| `mail`     | `MailableNotification`  | `ToMail(notifiable notification.Notifiable) notification.MailMessage`                             | 邮箱里的一封邮件                   |
+| `database` | `DatabaseNotification`  | `ToDatabase(notifiable notification.Notifiable) map[string]any`                                   | 应用读回的通知列表中的一行         |
+| 自定义     | —                       | 由你的[自定义通道](#自定义通道)实现定义                                                           | 该通道发送的内容                   |
 
 ## 发送通知
 
@@ -284,6 +236,37 @@ func Deliver() error {
   return facades.Notification().Route(notification.ChannelDatabase, "123").NotifyNow(notifications.NewWelcome("Bowen"))
 }
 ```
+
+### 通过队列发送通知
+
+实现了 `ShouldQueue` 的通知由工作器投递，而不是由发送它的请求投递。添加 `OnQueue` 和 `OnConnection` 指定落点；任一方法返回 `""` 时保持默认队列和连接：
+
+```go
+package notifications
+
+import (
+  "github.com/goravel/framework/contracts/notification"
+)
+
+type OrderProcessed struct {
+  OrderID string
+}
+
+// Via returns the channels this notification should be sent through.
+func (r *OrderProcessed) Via(notifiable notification.Notifiable) []string {
+  return []string{notification.ChannelDatabase}
+}
+
+func (r *OrderProcessed) ToDatabase(notifiable notification.Notifiable) map[string]any {
+  return map[string]any{"order_id": r.OrderID}
+}
+
+// ShouldQueue marks this notification for queued dispatch.
+func (r *OrderProcessed) OnQueue() string      { return "notifications" }
+func (r *OrderProcessed) OnConnection() string { return "database" }
+```
+
+未声明重试策略（没有 `Tries`，或 `Tries` 返回 `0`）的排队通知不再是只尝试一次：它回退到队列工作器的 `Tries` 配置（`facades.Queue().Worker(queue.Args{Tries: ...})`），尝试次数由工作器决定。声明的 `Backoff` 在每次重试时都会生效——包括由工作器驱动的重试——最后一个值重复。通知自身声明的 `Tries` 仍然覆盖工作器的配置。
 
 ## 邮件通知
 
@@ -471,46 +454,50 @@ func (c *UserController) Notifications(ctx http.Context) http.Response {
 }
 ```
 
-## 排队通知
+### 已读状态与未读数
 
-`Send` 默认在当前请求中内联投递，除非通知选择加入队列。要让通知排队，实现 `ShouldQueue` 接口及其 `OnQueue` 和 `OnConnection` 方法。任一方法返回 `""` 时会回退到默认队列和连接：
+`read_at` 列保存已读状态，框架没有替你写入它的方法。通过模型更新该行：
 
 ```go
-package notifications
+// app/http/controllers/notification_controller.go
+package controllers
 
 import (
-  "github.com/goravel/framework/contracts/notification"
+  "time"
+
+  "github.com/goravel/framework/contracts/http"
+
+  "goravel/app/facades"
+  "goravel/app/models"
 )
 
-type OrderProcessed struct {
-  OrderID string
-}
+func (c *NotificationController) MarkRead(ctx http.Context) http.Response {
+  if _, err := facades.Orm().Query().Model(&models.Notification{}).
+    Where("id", ctx.Request().Input("id")).
+    Update(map[string]any{"read_at": time.Now()}); err != nil {
+    return ctx.Response().String(http.StatusInternalServerError, err.Error())
+  }
 
-// Via returns the channels this notification should be sent through.
-func (r *OrderProcessed) Via(notifiable notification.Notifiable) []string {
-  return []string{notification.ChannelDatabase}
+  return ctx.Response().Success().Json(http.Json{"message": "read"})
 }
-
-func (r *OrderProcessed) ToDatabase(notifiable notification.Notifiable) map[string]any {
-  return map[string]any{"order_id": r.OrderID}
-}
-
-// ShouldQueue marks this notification for queued dispatch.
-func (r *OrderProcessed) OnQueue() string      { return "notifications" }
-func (r *OrderProcessed) OnConnection() string { return "database" }
 ```
 
-使用 `Send`（或 `Notify`）发送排队通知时，它会被加入队列而不是立即投递，必须有队列工作器在运行才能投递。`SendNow`（或 `NotifyNow`）总是绕过队列并同步投递。
+未读数徽标用 `WhereNull` 和 `Count` 在同一个表上取得：
 
 ```go
-// Queued: delivered by a queue worker.
-err := facades.Notification().Send(user, notifications.NewOrderProcessed("12345"))
+// app/http/controllers/notification_controller.go
+func (c *NotificationController) Unread(ctx http.Context) http.Response {
+  count, err := facades.Orm().Query().Model(&models.Notification{}).
+    Where("notifiable_id", userID).
+    WhereNull("read_at").
+    Count()
+  if err != nil {
+    return ctx.Response().String(http.StatusInternalServerError, err.Error())
+  }
 
-// Synchronous: delivered immediately, even for ShouldQueue notifications.
-err := facades.Notification().SendNow(user, notifications.NewOrderProcessed("12345"))
+  return ctx.Response().Success().Json(http.Json{"unread": count})
+}
 ```
-
-未声明重试策略的排队通知（没有 `Tries`，或 `Tries` 返回 `0`）不再只尝试一次：它会回退到队列工作器的 `Tries` 配置（`facades.Queue().Worker(queue.Args{Tries: ...})`），由工作器决定尝试次数。声明的 `Backoff` 在每次重试时都会生效——包括工作器驱动的重试——最后一个值会重复。通知自己声明的 `Tries` 仍然覆盖工作器的设置。
 
 ## 自定义通道
 
@@ -551,7 +538,7 @@ func (r *OrderShipped) Via(notifiable notification.Notifiable) []string {
 
 ### 可排队的自定义通道
 
-要让自定义通道支持[排队通知](#排队通知)，实现 `ResolvableChannel` 接口。它把投递拆分为 `Resolve`——在实时值仍在作用域内时，把接收者路由和通道消息数据捕获为普通 JSON 数据——和 `Deliver`，后者只使用这些普通数据发送。这样排队调度任务可以被 `database`、`redis` 等持久化队列驱动完整序列化：
+要让自定义通道支持[排队通知](#通过队列发送通知)，实现 `ResolvableChannel` 接口。它把投递拆分为 `Resolve`——在实时值仍在作用域内时，把接收者路由和通道消息数据捕获为普通 JSON 数据——和 `Deliver`，后者只使用这些普通数据发送。这样排队调度任务可以被 `database`、`redis` 等持久化队列驱动完整序列化：
 
 ```go
 package channels
@@ -591,6 +578,54 @@ func (r *SmsChannel) Deliver(route string, payload []byte) error {
 ```
 
 向未注册的通道名发送会返回 `NotificationChannelNotFound` 错误，把未实现 `ResolvableChannel` 的通道加入队列会返回 `NotificationChannelNotQueueable` 错误。
+
+## 可选接口
+
+这些接口都可以和 `Via` 一起放在通知类上。每个只改变投递的一个细节，不实现时保持前面描述的行为。
+
+| 接口                                 | 方法                                                      | 用途                                                                                 |
+| ------------------------------------ | --------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `NotificationWithID`                 | `ID() string`                                             | 通知的自定义 ID（数据库通道使用）；默认为 UUID                                      |
+| `NotificationWithShouldSend`         | `ShouldSend(notifiable notification.Notifiable, channel string) bool` | 返回 `false` 时跳过该通道的投递                                        |
+| `NotificationWithAfterSending`       | `AfterSending(notifiable notification.Notifiable, channel string) error` | 通道成功投递后运行钩子                                            |
+| `NotificationWithDatabaseConnection` | `DatabaseConnection() string`                             | 通知记录应存储的数据库连接；`""` 表示默认连接                                        |
+| `ShouldQueue`                        | `OnQueue() string`, `OnConnection() string`               | 把通知加入队列而不是同步发送                                                         |
+| `NotificationWithTries`              | `Tries(channel string) int`                               | 指定通道的最大尝试次数；`0`（或未实现）表示未声明重试策略，使用队列工作器的 `Tries` 配置 |
+| `NotificationWithBackoff`            | `Backoff(channel string) []time.Duration`                 | 指定通道每次重试前的延迟，按顺序使用，最后一个值重复。适用于每次重试，无论上限来自通知自己的 `Tries` 还是队列工作器的 `Tries` |
+
+`ShouldQueue`、`NotificationWithTries` 和 `NotificationWithBackoff` 只影响排队投递，[通过队列发送通知](#通过队列发送通知)展示了它们生效的位置。
+
+```go
+// A custom ID used as the notifications table primary key.
+func (r *Welcome) ID() string {
+  return "welcome-notification"
+}
+
+// Skip delivery for the given channel when returning false.
+func (r *OrderShipped) ShouldSend(notifiable notification.Notifiable, channel string) bool {
+  return r.OrderID != ""
+}
+
+// Run a hook after a successful channel delivery.
+func (r *OrderShipped) AfterSending(notifiable notification.Notifiable, channel string) error {
+  return nil
+}
+
+// Store the notification on a non-default connection.
+func (r *OrderProcessed) DatabaseConnection() string {
+  return "reporting"
+}
+
+// Cap queued delivery attempts for the channel at 3.
+func (r *OrderProcessed) Tries(channel string) int {
+  return 3
+}
+
+// Wait 10s then 30s between attempts; the last value repeats.
+func (r *OrderProcessed) Backoff(channel string) []time.Duration {
+  return []time.Duration{10 * time.Second, 30 * time.Second}
+}
+```
 
 ## 测试
 

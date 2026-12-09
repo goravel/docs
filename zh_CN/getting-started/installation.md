@@ -37,7 +37,7 @@ cd goravel && go mod tidy
 cp .env.example .env
 
 # 生成应用密钥
-./artisan key:generate
+go run . artisan key:generate
 ```
 
 #### goravel/goravel-lite
@@ -54,10 +54,10 @@ cd goravel-lite && go mod tidy
 cp .env.example .env
 
 # 生成应用密钥
-./artisan key:generate
+go run . artisan key:generate
 
 # 根据需要安装额外的 facades，例如：
-./artisan package:install Cache
+go run . artisan package:install Cache
 ```
 
 ::: tip
@@ -172,7 +172,7 @@ Goravel 框架所有的配置文件都放在 `config` 目录中。 每个配置�
 Goravel 安装到本地后，要生成应用程序的密钥。 运行下面命令后会在 `.env` 文件的 `APP_KEY` 键上生成 32 位字符串。 该密钥主要作用于数据加解密等功能。
 
 ```shell
-./artisan key:generate
+go run . artisan key:generate
 ```
 
 ### 生成 JWT Token
@@ -180,7 +180,7 @@ Goravel 安装到本地后，要生成应用程序的密钥。 运行下面命�
 如果使用到了 [用户认证](../security/authentication.md) 功能，需要初始化 JWT Token。
 
 ```shell
-./artisan jwt:secret
+go run . artisan jwt:secret
 ```
 
 ### 加解密 env 文件
@@ -188,17 +188,17 @@ Goravel 安装到本地后，要生成应用程序的密钥。 运行下面命�
 你也许想将生产环境的 env 文件添加到版本控制中，但又不想将敏感信息暴露出来，这时你可以使用 `env:encrypt` 命令来加密 env 文件：
 
 ```shell
-./artisan env:encrypt
+go run . artisan env:encrypt
 
 # 指定文件名与秘钥
-./artisan env:encrypt --name .env.safe --key BgcELROHL8sAV568T7Fiki7krjLHOkUc
+go run . artisan env:encrypt --name .env.safe --key BgcELROHL8sAV568T7Fiki7krjLHOkUc
 ```
 
 然后再生产环境使用 `env:decrypt` 命令来解密 env 文件：
 
 ```shell
-GORAVEL_ENV_ENCRYPTION_KEY=BgcELROHL8sAV568T7Fiki7krjLHOkUc ./artisan env:decrypt
+GORAVEL_ENV_ENCRYPTION_KEY=BgcELROHL8sAV568T7Fiki7krjLHOkUc go run . artisan env:decrypt
 
 # 或者
-./artisan env:decrypt --name .env.safe --key BgcELROHL8sAV568T7Fiki7krjLHOkUc
+go run . artisan env:decrypt --name .env.safe --key BgcELROHL8sAV568T7Fiki7krjLHOkUc
 ```

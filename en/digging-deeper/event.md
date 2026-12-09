@@ -6,6 +6,18 @@ Goravel's events provide a simple observer pattern implementation, allowing you 
 
 Events serve as a great way to decouple various aspects of your application, as a single event can have multiple listeners that do not depend on each other. For example, you may wish to send a Slack notification to your user each time an order is shipped. Instead of coupling your order processing code to your Slack notification code, you can raise an `app/events/OrderShipped` event which a listener can receive and use to dispatch a Slack notification.
 
+## Generating Events & Listeners
+
+You can use the `make:event` and `make:listener` Artisan commands to generate individual events and listeners:
+
+```shell
+go run . artisan make:event PodcastProcessed
+go run . artisan make:event user/PodcastProcessed
+
+go run . artisan make:listener SendPodcastNotification
+go run . artisan make:listener user/SendPodcastNotification
+```
+
 ## Register Events & Listeners
 
 Register application listeners in `bootstrap/app.go` with `WithEventListeners`. The callback returns one registration per `event.On`, `event.OnFunc` or `event.Handle` call, and each registration selects its event with `event.Name` or `event.Of`. `event.Handle` takes its target from the function type:
@@ -39,18 +51,6 @@ To register a listener at runtime, pass the same registration to `facades.Event(
 
 ```go
 err := facades.Event().Listen(event.On(event.Of(&events.OrderShipped{}), &listeners.SendShipmentNotification{}))
-```
-
-### Generating Events & Listeners
-
-You can use the `make:event` and `make:listener` Artisan commands to generate individual events and listeners:
-
-```shell
-./artisan make:event PodcastProcessed
-./artisan make:event user/PodcastProcessed
-
-./artisan make:listener SendPodcastNotification
-./artisan make:listener user/SendPodcastNotification
 ```
 
 ## Defining Events
@@ -115,6 +115,8 @@ func (receiver *SendShipmentNotification) Handle(eventName string, args ...any) 
 
 The event name is what a wildcard listener is matched against. The event object does not cross the queue: a queued listener runs in another process, so every value it needs must travel in `args`.
 
+One listener's error does not stop the others. `Dispatch` runs every registered listener, collects each error in the returned `event.Result`, and hands the caller the whole set: `result.Error()` joins them into one error, and `result.Errors()` lists them one by one.
+
 ## Queued Event Listeners
 
 Queueing listeners can be beneficial if your listener is going to perform a slow task such as sending an email or making an HTTP request. Before using queued listeners, make sure to [configure your queue](queues.md) and start a queue worker on your server or local development environment.
@@ -144,6 +146,8 @@ func (receiver *SendShipmentNotification) Handle(eventName string, args ...any) 
 When queued listeners are dispatched within database transactions, the queue may process them before the database transaction has been committed. When this happens, any updates you have made to models or database records during the database transaction may not yet be reflected in the database. In addition, any models or database records created within the transaction may not exist in the database. If your listener depends on these models, unexpected errors can occur when the job that dispatches the queued listener is processed. At this time, the event needs to be placed outside the database transactions.
 
 ## Dispatching Events
+
+A dispatch closes the loop: the event class holds the data, `WithEventListeners` registers a listener for it, and `Dispatch` runs every listener that target matched. The returned `event.Result` reports what happened, and `result.Failed()` tells you whether any listener returned an error.
 
 Dispatch an event with `facades.Event().Dispatch()`, passing the optional payload:
 
@@ -190,6 +194,32 @@ facades.Event().Listen(event.OnFunc(event.Name("user.*"), func(evt any, args ...
 
 Overlapping patterns run in registration order. Exact listeners run before wildcard listeners.
 
+## Testing
+
+Use the Event fake to record dispatches instead of calling the listeners:
+
+```go
+func (s *ExampleTestSuite) TestOrderShippedEvent() {
+  fake := facades.Event().Fake()
+  s.T().Cleanup(fake.Reset)
+
+  result := facades.Event().Dispatch(event.Of(&events.OrderShipped{}), event.Arg{
+    Type: "int", Value: 1,
+  })
+  s.False(result.Failed())
+
+  s.True(fake.AssertDispatched(event.Of(&events.OrderShipped{}), func(d event.Dispatched) bool {
+    return d.HasArg(1)
+  }))
+  s.True(fake.AssertDispatchedTimes(event.Of(&events.OrderShipped{}), 1))
+  s.True(fake.AssertNotDispatched(event.Of(&events.OrderCancelled{})))
+}
+```
+
+`AssertDispatched` runs its function against every matching dispatch. `Dispatched(event.Of(&events.OrderShipped{}))` returns the records, and each `Dispatched` exposes `Target()`, `Name()`, `Args()`, `Arg()` and `HasArg()`, not the event value. `Fake(event.Name("user.created"))` fakes only that target, `AssertListening` checks that a listener is registered for an event, and `AssertListeningSignature` checks it by signature. Faked events do not reach their listeners.
+
+A fake records each dispatch instead of calling listeners, and `t.Cleanup(fake.Reset)` restores the real dispatcher when the test ends.
+
 ## `event.Arg.Type` Supported Types
 
 ```go
@@ -222,29 +252,3 @@ string
 []float64
 []string
 ```
-
-## Testing
-
-Use the Event fake to record dispatches instead of calling the listeners:
-
-```go
-func (s *ExampleTestSuite) TestOrderShippedEvent() {
-  fake := facades.Event().Fake()
-  s.T().Cleanup(fake.Reset)
-
-  result := facades.Event().Dispatch(event.Of(&events.OrderShipped{}), event.Arg{
-    Type: "int", Value: 1,
-  })
-  s.False(result.Failed())
-
-  s.True(fake.AssertDispatched(event.Of(&events.OrderShipped{}), func(d event.Dispatched) bool {
-    return d.HasArg(1)
-  }))
-  s.True(fake.AssertDispatchedTimes(event.Of(&events.OrderShipped{}), 1))
-  s.True(fake.AssertNotDispatched(event.Of(&events.OrderCancelled{})))
-}
-```
-
-`AssertDispatched` runs its function against every matching dispatch. `Dispatched(event.Of(&events.OrderShipped{}))` returns the records, and each `Dispatched` exposes `Target()`, `Name()`, `Args()`, `Arg()` and `HasArg()`, not the event value. `Fake(event.Name("user.created"))` fakes only that target, `AssertListening` checks that a listener is registered for an event, and `AssertListeningSignature` checks it by signature. Faked events do not reach their listeners.
-
-A fake records each dispatch instead of calling listeners, and `t.Cleanup(fake.Reset)` restores the real dispatcher when the test ends.

@@ -35,7 +35,7 @@ func Boot() contractsfoundation.Application {
 Use the `route:list` command to view routes list:
 
 ```shell
-./artisan route:list
+go run . artisan route:list
 ```
 
 ### Routing Methods
@@ -65,6 +65,8 @@ Use the `route:list` command to view routes list:
 
 ## Basic Routing
 
+`Get`, `Post` and the other verb methods register a route for one HTTP method, while `Any` answers every method:
+
 ```go
 facades.Route().Get("/", func(ctx http.Context) http.Response {
   return ctx.Response().Json(http.StatusOK, http.Json{
@@ -79,7 +81,31 @@ facades.Route().Options("/", userController.Show)
 facades.Route().Any("/", userController.Show)
 ```
 
+## Routing Parameters
+
+A segment in braces captures part of the path, and `Input` reads the captured value:
+
+```go
+facades.Route().Get("/input/{id}", func(ctx http.Context) http.Response {
+  return ctx.Response().Success().Json(http.Json{
+    "id": ctx.Request().Input("id"),
+  })
+})
+```
+
+Detail [Request](./request.md)
+
+## Set Route Name
+
+`Name` gives a route a name, and `Info` finds that route again by it:
+
+```go
+facades.Route().Get("users", userController.Index).Name("users.index")
+```
+
 ## Resource Routing
+
+`Resource` registers the REST routes for a controller in one call:
 
 ```go
 import "github.com/goravel/framework/contracts/http"
@@ -105,6 +131,8 @@ func (c *ResourceController) Destroy(ctx http.Context) {}
 
 ## Group Routing
 
+`Group` registers a set of routes through a callback, so they share middleware and attributes:
+
 ```go
 facades.Route().Group(func(router route.Router) {
   router.Get("group/{id}", func(ctx http.Context) http.Response {
@@ -114,6 +142,8 @@ facades.Route().Group(func(router route.Router) {
 ```
 
 ## Routing Prefix
+
+`Prefix` puts a path segment in front of every route registered after it:
 
 ```go
 facades.Route().Prefix("users").Get("/", userController.Show)
@@ -202,10 +232,12 @@ info := facades.Route().Info("admin.users")
 ```
 
 ::: warning The host comes from the client
-The domain is matched against the `Host` header of the request, which the client chooses. Don't use a domain as the only check before showing data that belongs to an account: check that the user may access it.
+The domain is matched against the `Host` header of the request, which the client chooses. Don't use a domain as the only check before showing data that belongs to an account: check that the user may access it. To read the header in a controller, see [Retrieving The Request Host](./request.md#retrieving-the-request-host).
 :::
 
 ## File Routing
+
+`Static`, `StaticFile` and `StaticFS` serve a directory, a single file, or a whole filesystem:
 
 ```go
 import "net/http"
@@ -215,19 +247,9 @@ facades.Route().StaticFile("static-file", "./public/logo.png")
 facades.Route().StaticFS("static-fs", http.Dir("./public"))
 ```
 
-## Routing Parameters
-
-```go
-facades.Route().Get("/input/{id}", func(ctx http.Context) http.Response {
-  return ctx.Response().Success().Json(http.Json{
-    "id": ctx.Request().Input("id"),
-  })
-})
-```
-
-Detail [Request](./request.md)
-
 ## Middleware
+
+`Middleware` attaches middleware to a route or to a group:
 
 ```go
 import "github.com/goravel/framework/http/middleware"
@@ -276,17 +298,15 @@ Middleware exclusion uses the `Signature()` method to identify middlewares. Make
 
 ## Get All Routes
 
+`GetRoutes` returns every registered route:
+
 ```go
 routes := facades.Route().GetRoutes()
 ```
 
-## Set Route Name
-
-```go
-facades.Route().Get("users", userController.Index).Name("users.index")
-```
-
 ## Get Route Info
+
+`Info` looks a route up by the name given to `Name`:
 
 ```go
 route := facades.Route().Info("users.index")

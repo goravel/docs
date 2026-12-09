@@ -2,115 +2,85 @@
 
 ## Introduction
 
-Artisan is the CLI tool that comes with Goravel for interacting with the command line. You can access it using `facades.Artisan()`. This tool has several useful commands that can assist you in the development of your application. Utilize the following command to view all available commands.
+Artisan is the command line of the application, reached through `facades.Artisan()`. It runs the framework's own commands, hosts the commands you write, and can be called from application code. List what is available with:
 
 ```shell
-./artisan list
-
-# or
 go run . artisan list
 ```
 
 Each command also has a "help" flag that shows and explains the arguments and options associated with the command:
 
 ```shell
-./artisan migrate --help
+go run . artisan migrate --help
 ```
 
-Instead of repeating `./artisan ...` command, you may want to add an alias to your shell configuration with the terminal command below:
+Instead of repeating `go run . artisan ...` command, you may want to add an alias to your shell configuration with the terminal command below:
 
 ```shell
 echo -e "\r\nalias artisan=\"go run . artisan\"" >>~/.zshrc
 ```
 
-Then you can simply run your commands like this:
+Then you can run your commands like this:
 
 ```shell
 artisan make:controller DemoController
 ```
-
-You can also use the `artisan` shell script to run built-in commands.
 
 ### Generating Commands
 
 You can use the `make:command` command to create a new command in the `app/console/commands` directory. Don't worry if this directory does not exist in your application, it will be created the first time you run the `make:command` command:
 
 ```shell
-./artisan make:command SendEmails
-./artisan make:command user/SendEmails
+go run . artisan make:command SendEmails
+go run . artisan make:command user/SendEmails
 ```
 
 Every `make:*` command accepts more than one name. Pass them separated by spaces:
 
 ```shell
-./artisan make:controller UserController PostController
-./artisan make:middleware Auth CORS
+go run . artisan make:controller UserController PostController
+go run . artisan make:middleware Auth CORS
 ```
 
 Each name is created as if the command ran on its own. A name that fails, for example because the file exists, is reported and the remaining names are still processed. The flags apply to every name.
 
 Two flags cannot be combined with multiple names because they describe one file: `--table` on `make:model` and `--model` on `make:migration`.
 
-### Command Hooks
+### Command Structure
 
-Command hooks run code before and after an Artisan command without changing it. Typical uses are a production confirmation for `migrate` and an audit log for every command.
-
-A hook implements `console.CommandHook`:
+After generating your command, assign suitable values to the signature and description properties of the struct. The `Handle` method will be called when your command is executed. You need to implement your logic in this method.
 
 ```go
-package hooks
+package commands
 
 import (
   "github.com/goravel/framework/contracts/console"
   "github.com/goravel/framework/contracts/console/command"
-
-  "goravel/app/facades"
 )
 
-type ConfirmMigrate struct{}
-
-func (r *ConfirmMigrate) Before(ctx console.Context) (bool, error) {
-  if facades.Config().GetString("app.env") != "production" {
-    return true, nil
-  }
-
-  return ctx.Confirm("Run migrations in production?"), nil
+type SendEmails struct {
 }
 
-func (r *ConfirmMigrate) After(ctx console.Context, handleErr error) error {
-  return handleErr
+// Signature The name and signature of the console command.
+func (receiver *SendEmails) Signature() string {
+  return "send:emails"
 }
 
-func (r *ConfirmMigrate) Flags() []command.Flag {
+// Description The console command description.
+func (receiver *SendEmails) Description() string {
+  return "Send emails"
+}
+
+// Extend The console command extend.
+func (receiver *SendEmails) Extend() command.Extend {
+  return command.Extend{}
+}
+
+// Handle Execute the console command.
+func (receiver *SendEmails) Handle(ctx console.Context) error {
   return nil
 }
 ```
-
-Register hooks in `bootstrap/app.go` with `WithCommandHooks`:
-
-```go
-func Boot() contractsfoundation.Application {
-  return foundation.Setup().
-    WithCommandHooks(func() map[string][]console.CommandHook {
-      return map[string][]console.CommandHook{
-        "migrate": {&hooks.ConfirmMigrate{}},
-        "make:*":  {&hooks.AuditLog{}},
-      }
-    }).
-    WithConfig(config.Boot).
-    Create()
-}
-```
-
-A key is an exact command signature such as `migrate` or a `*` glob such as `make:*`. `Before` runs first; returning `false` or an error skips `Handle` and every `After`. `After` runs last and receives the error from `Handle`; the value it returns replaces that error. `Flags()` adds flags to every matching command.
-
-Generate a hook and register it in one step:
-
-```shell
-./artisan make:command-hook ConfirmMigrate --command=migrate
-```
-
-Without `--command`, the hook is registered for `*`. The [contract](https://github.com/goravel/framework/blob/master/contracts/console/command.go) covers the matching order and flag conflict rules.
 
 ### Register Commands
 
@@ -166,42 +136,6 @@ The return value determines the filtering behavior:
 The filter applies to all commands including those added via `WithCommands`, so the user cannot bypass the filter by adding commands manually.
 :::
 
-### Command Structure
-
-After generating your command, assign suitable values to the signature and description properties of the struct. The `Handle` method will be called when your command is executed. You need to implement your logic in this method.
-
-```go
-package commands
-
-import (
-  "github.com/goravel/framework/contracts/console"
-  "github.com/goravel/framework/contracts/console/command"
-)
-
-type SendEmails struct {
-}
-
-// Signature The name and signature of the console command.
-func (receiver *SendEmails) Signature() string {
-  return "send:emails"
-}
-
-// Description The console command description.
-func (receiver *SendEmails) Description() string {
-  return "Send emails"
-}
-
-// Extend The console command extend.
-func (receiver *SendEmails) Extend() command.Extend {
-  return command.Extend{}
-}
-
-// Handle Execute the console command.
-func (receiver *SendEmails) Handle(ctx console.Context) error {
-  return nil
-}
-```
-
 ## Command I/O
 
 ### Retrieving Input
@@ -213,7 +147,7 @@ When you write console commands, it's typical to collect user input through `arg
 Follow the arguments after the command:
 
 ```shell
-./artisan send:emails SUBJECT EMAIL_1 EMAIL_2
+go run . artisan send:emails SUBJECT EMAIL_1 EMAIL_2
 ```
 
 Definition：
@@ -318,8 +252,8 @@ func (receiver *ListCommand) Handle(ctx console.Context) error {
 Usage：
 
 ```shell
-./artisan emails --lang Chinese
-./artisan emails -l Chinese
+go run . artisan emails --lang Chinese
+go run . artisan emails -l Chinese
 ```
 
 Except `command.StringFlag`, we can also use other type `Flag` and `Option*`: `StringSliceFlag`, `BoolFlag`, `Float64Flag`, `Float64SliceFlag`, `IntFlag`, `IntSliceFlag`, `Int64Flag`, `Int64SliceFlag`.
@@ -692,7 +626,7 @@ Commands that do not implement `Shutdownable` keep the original behavior — the
 
 ## Category
 
-You can set a set of commands to the same category, convenient in `./artisan list`:
+You can set a set of commands to the same category, convenient in `go run . artisan list`:
 
 ```go
 // Extend The console command extend.
@@ -716,10 +650,71 @@ facades.Route().Get("/", func(ctx http.Context) http.Response {
 })
 ```
 
+## Command Hooks
+
+Command hooks run code before and after an Artisan command without changing it. Typical uses are a production confirmation for `migrate` and an audit log for every command.
+
+A hook implements `console.CommandHook`:
+
+```go
+package hooks
+
+import (
+  "github.com/goravel/framework/contracts/console"
+  "github.com/goravel/framework/contracts/console/command"
+
+  "goravel/app/facades"
+)
+
+type ConfirmMigrate struct{}
+
+func (r *ConfirmMigrate) Before(ctx console.Context) (bool, error) {
+  if facades.Config().GetString("app.env") != "production" {
+    return true, nil
+  }
+
+  return ctx.Confirm("Run migrations in production?"), nil
+}
+
+func (r *ConfirmMigrate) After(ctx console.Context, handleErr error) error {
+  return handleErr
+}
+
+func (r *ConfirmMigrate) Flags() []command.Flag {
+  return nil
+}
+```
+
+Register hooks in `bootstrap/app.go` with `WithCommandHooks`:
+
+```go
+func Boot() contractsfoundation.Application {
+  return foundation.Setup().
+    WithCommandHooks(func() map[string][]console.CommandHook {
+      return map[string][]console.CommandHook{
+        "migrate": {&hooks.ConfirmMigrate{}},
+        "make:*":  {&hooks.AuditLog{}},
+      }
+    }).
+    WithConfig(config.Boot).
+    Create()
+}
+```
+
+A key is an exact command signature such as `migrate` or a `*` glob such as `make:*`. `Before` runs first; returning `false` or an error skips `Handle` and every `After`. `After` runs last and receives the error from `Handle`; the value it returns replaces that error. `Flags()` adds flags to every matching command.
+
+Generate a hook and register it in one step:
+
+```shell
+go run . artisan make:command-hook ConfirmMigrate --command=migrate
+```
+
+Without `--command`, the hook is registered for `*`. The [contract](https://github.com/goravel/framework/blob/master/contracts/console/command.go) covers the matching order and flag conflict rules.
+
 ## Disabling Print Colors
 
 Some commands print colors by default, such as the `list` command. However, in some terminals or logs, the color values may be garbled. You can use the `--no-ansi` option to disable the print colors:
 
 ```shell
-./artisan list --no-ansi
+go run . artisan list --no-ansi
 ```

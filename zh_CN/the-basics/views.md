@@ -66,6 +66,75 @@ if facades.View().Exists("welcome.tmpl") {
 }
 ```
 
+## 在各视图间复用页面框架
+
+页面框架由两个或更多部分视图文件组成，再由一个页面视图把它们引入。`<!DOCTYPE>`、`<head>` 和结束标签放在部分视图中，每个部分视图都是一个文件，其 `define` 名称就是它自己的路径：
+
+```html
+// resources/views/partials/header.tmpl
+{{ define "partials/header.tmpl" }}
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <title>{{ .title }}</title>
+  </head>
+  <body>
+{{ end }}
+```
+
+```html
+// resources/views/partials/footer.tmpl
+{{ define "partials/footer.tmpl" }}
+  </body>
+</html>
+{{ end }}
+```
+
+页面视图用 `template` 引入两者，并把 `.` 传给它们：
+
+```html
+// resources/views/dashboard.tmpl
+{{ define "dashboard.tmpl" }}
+  {{ template "partials/header.tmpl" . }}
+  <h1>Welcome, {{ .user.Name }}</h1>
+  {{ template "partials/footer.tmpl" . }}
+{{ end }}
+```
+
+控制器返回页面视图，而不是部分视图：
+
+```go
+// app/http/controllers/dashboard_controller.go
+package controllers
+
+import (
+	"github.com/goravel/framework/contracts/http"
+
+	"goravel/app/facades"
+	"goravel/app/models"
+)
+
+func (r *DashboardController) Show(ctx http.Context) http.Response {
+	var user models.User
+	if err := facades.Orm().Query().Find(&user, 1); err != nil {
+		return ctx.Response().String(http.StatusInternalServerError, err.Error())
+	}
+
+	return ctx.Response().View().Make("dashboard.tmpl", map[string]any{
+		"title": "Dashboard",
+		"user":  user,
+	})
+}
+```
+
+::: v-pre
+`{{ template "partials/header.tmpl" . }}` 中的 `.` 把页面的数据交给部分视图，头部里的 `{{ .title }}` 因此能取到值。
+:::
+
+::: tip
+部分视图和其他视图一样。它需要自己的文件，`define` 名称是它在 `resources/views` 下的路径。
+:::
+
 ## 从包注册视图
 
 扩展包可以使用 `LoadViewsFrom` 方法注册自己的视图目录。这使得包能够提供默认视图，而不会污染用户的 `resources/views` 目录：

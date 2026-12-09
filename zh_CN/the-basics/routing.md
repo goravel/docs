@@ -35,7 +35,7 @@ func Boot() contractsfoundation.Application {
 使用 `route:list` 命令可以查看路由列表：
 
 ```shell
-./artisan route:list
+go run . artisan route:list
 ```
 
 ### 路由方法
@@ -65,6 +65,8 @@ func Boot() contractsfoundation.Application {
 
 ## 基本路由
 
+`Get`、`Post` 等动词方法为单个 HTTP 方法注册路由，`Any` 响应所有方法：
+
 ```go
 facades.Route().Get("/", func(ctx http.Context) http.Response {
   return ctx.Response().Json(http.StatusOK, http.Json{
@@ -79,7 +81,31 @@ facades.Route().Options("/", userController.Show)
 facades.Route().Any("/", userController.Show)
 ```
 
+## 路由传参
+
+花括号中的路径段捕获路径的一部分，`Input` 读取捕获到的值：
+
+```go
+facades.Route().Get("/input/{id}", func(ctx http.Context) http.Response {
+  return ctx.Response().Success().Json(http.Json{
+    "id": ctx.Request().Input("id"),
+  })
+})
+```
+
+详见[请求](./request.md)
+
+## 设置路由名称
+
+`Name` 给路由一个名称，`Info` 用它找回这条路由：
+
+```go
+facades.Route().Get("users", userController.Index).Name("users.index")
+```
+
 ## 资源路由
+
+`Resource` 一次为控制器注册整套 REST 路由：
 
 ```go
 import "github.com/goravel/framework/contracts/http"
@@ -105,6 +131,8 @@ func (c *ResourceController) Destroy(ctx http.Context) {}
 
 ## 路由分组
 
+`Group` 通过回调注册一组路由，让它们共享中间件和属性：
+
 ```go
 facades.Route().Group(func(router route.Router) {
   router.Get("group/{id}", func(ctx http.Context) http.Response {
@@ -114,6 +142,8 @@ facades.Route().Group(func(router route.Router) {
 ```
 
 ## 路由前缀
+
+`Prefix` 为之后注册的每条路由加上一段路径前缀：
 
 ```go
 facades.Route().Prefix("users").Get("/", userController.Show)
@@ -202,10 +232,12 @@ info := facades.Route().Info("admin.users")
 ```
 
 ::: warning 域名来自客户端
-域名是根据请求的 `Host` 头匹配的，而这个头由客户端决定。不要把域名作为显示某个账户数据前的唯一检查，还需要确认用户有权访问这些数据。
+域名是根据请求的 `Host` 头匹配的，而这个头由客户端决定。不要把域名作为显示某个账户数据前的唯一检查，还需要确认用户有权访问这些数据。在控制器中读取该头的方法参见[获取请求 Host](./request.md#获取请求-host)。
 :::
 
 ## 文件路由
+
+`Static`、`StaticFile` 和 `StaticFS` 分别提供目录、单个文件和整个文件系统：
 
 ```go
 import "net/http"
@@ -215,19 +247,9 @@ facades.Route().StaticFile("static-file", "./public/logo.png")
 facades.Route().StaticFS("static-fs", http.Dir("./public"))
 ```
 
-## 路由传参
-
-```go
-facades.Route().Get("/input/{id}", func(ctx http.Context) http.Response {
-  return ctx.Response().Success().Json(http.Json{
-    "id": ctx.Request().Input("id"),
-  })
-})
-```
-
-详见[请求](./request.md)
-
 ## 中间件
+
+`Middleware` 把中间件附加到单条路由或一个路由组：
 
 ```go
 import "github.com/goravel/framework/http/middleware"
@@ -276,17 +298,15 @@ facades.Route().Middleware(middleware.Auth()).
 
 ## 获取所有路由
 
+`GetRoutes` 返回所有已注册的路由：
+
 ```go
 routes := facades.Route().GetRoutes()
 ```
 
-## 设置路由名称
-
-```go
-facades.Route().Get("users", userController.Index).Name("users.index")
-```
-
 ## 获取路由信息
+
+`Info` 按传给 `Name` 的名称查找路由：
 
 ```go
 route := facades.Route().Info("users.index")

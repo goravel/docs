@@ -26,6 +26,12 @@ err := facades.Queue().Job(&jobs.Test{}, []queue.Arg{
 
 队列配置文件存储在 `config/queue.go` 中，可以在配置文件中设置不同的队列驱动。
 
+根据任务应在哪里运行来选择驱动：
+
+- `sync` 在当前进程中直接执行任务，适合测试和本地运行。
+- `database` 把任务放在应用已有的 SQL 数据库中，不需要额外服务。
+- [Redis 扩展包](https://github.com/goravel/redis)用于吞吐量，当任务量超出数据库表的能力时使用。
+
 ### 同步驱动
 
 同步驱动是默认的驱动，它不会将任务推送到队列中，而是直接在当前进程中执行。
@@ -91,40 +97,6 @@ func (d *KafkaDriver) Receive(ctx context.Context, queue string, count int) ([]q
 
 当 `Receive` 可用时，工作器会运行一个阻塞的批量循环，每次调用有 5 秒超时，并在出错或空批次时使用指数退避（100ms–3.2s）。`context.Context` 会在工作器关闭时取消，确保干净的终止。
 
-### retry_after
-
-`retry_after`（默认 `60`，单位秒）在每个连接上可用，用于控制工作器崩溃后的预留过期时间。如果工作器在持有任务时崩溃，它的预留会在 `retry_after` 秒后过期，任务会被其他工作器恢复。该值必须大于任务的最大运行时间，以避免长时间运行的任务被重复处理：
-
-```go
-"database": map[string]any{
-    "driver":     "database",
-    "connection": "sqlite",
-    "queue":      "default",
-    "concurrent": 5,
-    // 崩溃工作器的预留过期时间；必须大于任务的最大运行时间
-    "retry_after": 60,
-},
-```
-
-自定义驱动（包括 Redis 驱动）会从每个连接的配置中读取该选项。
-
-### timeout
-
-`timeout`（默认 `5`，单位秒）限制批量接收驱动每次阻塞接收调用的时间。当驱动等待消息超过五秒时，可以调大该值：
-
-```go
-"redis": map[string]any{
-    "driver":     "redis",
-    "connection": "default",
-    "queue":      "default",
-    "concurrent": 1,
-    // 单次阻塞接收最多等待的秒数；默认为 5。
-    "timeout":    10,
-},
-```
-
-该值可以是整数、数字字符串、`json.Number` 或 `"10s"` 这样的时长字符串。缺失或无效的值会回退到 5 秒。
-
 ## 创建任务
 
 ### 生成任务类
@@ -132,8 +104,8 @@ func (d *KafkaDriver) Receive(ctx context.Context, queue string, count int) ([]q
 默认情况下，应用程序的所有的任务都被存储在了 `app/jobs` 目录中。 如果 `app/jobs` 目录不存在，当你运行 `make:job` Artisan 命令时，将会自动创建该目录：
 
 ```shell
-./artisan make:job ProcessPodcast
-./artisan make:job user/ProcessPodcast
+go run . artisan make:job ProcessPodcast
+go run . artisan make:job user/ProcessPodcast
 ```
 
 ### 注册任务
@@ -255,6 +227,10 @@ func Boot() contractsfoundation.Application {
 
 你可以参考[默认队列 runner](https://github.com/goravel/framework/blob/master/queue/runners.go)。
 
+::: tip
+只运行工作器的容器可以关掉其他 runner。在 `config/app.go` 中设置 `app.disabled_runners`，例如 `[]string{"goravel:http", "goravel:grpc", "goravel:schedule"}`；参见[禁用 Runners](../getting-started/configuration.md#禁用-runners)。
+:::
+
 ### 多个队列
 
 工作器的 `Queue` 选项是逗号分隔的优先级列表。工作器从左到右预留任务：
@@ -271,6 +247,44 @@ if err := facades.Queue().Worker(queue.Args{
 ```
 
 该工作器会先消费完 `high`，再消费 `default`，失败的任务会记录在它来自的队列下。使用 `OnQueue` 调度仍然只指定一个队列。列表中的第一个队列仍然是连接的默认调度目标。
+
+## Worker 与连接选项
+
+有两个连接选项决定工作器如何恢复已中断的任务，以及阻塞接收要等待多久。它们都位于 `config/queue.go` 中 `connections` 下的连接配置里。
+
+### 崩溃后的重试
+
+`retry_after`（默认 `60`，单位秒）在每个连接上可用，用于控制工作器崩溃后的预留过期时间。如果工作器在持有任务时崩溃，它的预留会在 `retry_after` 秒后过期，任务会被其他工作器恢复。该值必须大于任务的最大运行时间，以避免长时间运行的任务被重复处理：
+
+```go
+"database": map[string]any{
+    "driver":     "database",
+    "connection": "sqlite",
+    "queue":      "default",
+    "concurrent": 5,
+    // 崩溃工作器的预留过期时间；必须大于任务的最大运行时间
+    "retry_after": 60,
+},
+```
+
+自定义驱动（包括 Redis 驱动）会从每个连接的配置中读取该选项。
+
+### 接收超时
+
+`timeout`（默认 `5`，单位秒）限制批量接收驱动每次阻塞接收调用的时间。当驱动等待消息超过五秒时，可以调大该值：
+
+```go
+"redis": map[string]any{
+    "driver":     "redis",
+    "connection": "default",
+    "queue":      "default",
+    "concurrent": 1,
+    // 单次阻塞接收最多等待的秒数；默认为 5。
+    "timeout":    10,
+},
+```
+
+该值可以是整数、数字字符串、`json.Number` 或 `"10s"` 这样的时长字符串。缺失或无效的值会回退到 5 秒。
 
 ### 推送式消费者
 
@@ -393,7 +407,7 @@ err := facades.Queue().Job(&jobs.Test{}, []queue.Arg{}).OnConnection("sync").OnQ
 你可以使用 `queue:failed` 命令来获取失败任务，该命令会从数据库 `failed_jobs` 表中获取失败任务：
 
 ```shell
-./artisan queue:failed
+go run . artisan queue:failed
 ```
 
 ## 重试失败任务
@@ -402,22 +416,22 @@ err := facades.Queue().Job(&jobs.Test{}, []queue.Arg{}).OnConnection("sync").OnQ
 
 ```shell
 # 重试单个任务
-./artisan queue:retry 4427387e-c75a-4295-afb3-2f3d0e410494
+go run . artisan queue:retry 4427387e-c75a-4295-afb3-2f3d0e410494
 
 # 重试多个任务
-./artisan queue:retry 4427387e-c75a-4295-afb3-2f3d0e410494 eafdd963-a8b7-4aca-9421-b376ed9f4382
+go run . artisan queue:retry 4427387e-c75a-4295-afb3-2f3d0e410494 eafdd963-a8b7-4aca-9421-b376ed9f4382
 
 # 重试指定连接的失败任务
-./artisan queue:retry --connection=redis
+go run . artisan queue:retry --connection=redis
 
 # 重试指定队列的失败任务
-./artisan queue:retry --queue=processing
+go run . artisan queue:retry --queue=processing
 
 # 重试指定连接和队列的失败任务
-./artisan queue:retry --connection=redis --queue=processing
+go run . artisan queue:retry --connection=redis --queue=processing
 
 # 重试所有失败任务
-./artisan queue:retry all
+go run . artisan queue:retry all
 ```
 
 ## 测试

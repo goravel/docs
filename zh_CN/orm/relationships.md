@@ -411,6 +411,8 @@ facades.Orm().Query().Model(&users).Association("Team").Replace(&userA, &userB, 
 
 ## 查询关联是否存在
 
+本节的方法按每行拥有的关联记录筛选列表：保留有匹配记录的行，或者保留没有匹配记录的行。
+
 本节的示例使用一个拥有多个 `Post` 模型的 `User` 模型，以及一个拥有多个 `Comment` 模型的 `Post` 模型：
 
 ```go
@@ -441,7 +443,7 @@ type Comment struct {
 
 ### 按关联记录筛选
 
-你可以使用 `Has` 方法获取至少拥有一条关联记录的模型。关联名是字段名，与 `With` 相同：
+你可以使用 `Has` 方法获取至少拥有一条关联记录的模型。关联名是字段名，与 `With` 相同。它适合只显示有匹配记录的行，例如发过文章的用户或有评论的文章：
 
 ```go
 // app/http/controllers/user_controller.go
@@ -510,7 +512,7 @@ err := facades.Orm().Query().Model(&models.User{}).WhereHas("Posts", func(query 
 
 ### 查询关联不存在
 
-你可以使用 `DoesntHave` 和 `WhereDoesntHave` 方法获取没有关联记录的模型：
+你可以使用 `DoesntHave` 和 `WhereDoesntHave` 方法获取没有关联记录的模型。这是同一份列表的另一半，例如从未发过文章的用户：
 
 ```go
 // 没有文章的用户。
@@ -533,7 +535,7 @@ err := facades.Orm().Query().Model(&models.User{}).DoesntHave("Posts.Comments").
 
 ### 使用 Or 组合条件
 
-`OrHas`、`OrWhereHas`、`OrDoesntHave` 和 `OrWhereDoesntHave` 会像 `OrWhere` 一样使用 `OR` 连接条件：
+`OrHas`、`OrWhereHas`、`OrDoesntHave` 和 `OrWhereDoesntHave` 会像 `OrWhere` 一样使用 `OR` 连接条件。当一行因为多个原因都应出现在筛选结果中时，可以使用它们：
 
 ```go
 // 名为 Goravel 的用户，或者至少有一篇文章的用户。

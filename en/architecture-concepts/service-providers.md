@@ -13,7 +13,7 @@ The `ServiceProvider` is the key to the life cycle of Goravel. They enable the f
 Service providers contain a `Register` and a `Boot` method. Within the `Register` method, you should only bind things into [the service container](./service-container.md). You should never attempt to register any event listeners, routes, or any other piece of functionality within the `Register` method, use the `Boot` method for that.
 
 ```bash
-./artisan make:provider YourServiceProviderName
+go run . artisan make:provider YourServiceProviderName
 ```
 
 The Artisan CLI can generate a new provider via the `make:provider` command. The new service provider will be registered automatically in the `bootstrap/providers.go::Providers()` function and the function will be called by `WithProviders`.
@@ -56,40 +56,6 @@ func (r *ServiceProvider) Register(app foundation.Application) {
 
 func (r *ServiceProvider) Boot(app foundation.Application) {}
 ```
-
-## Resetting Package State
-
-If your package keeps package-level state, such as a cache, add a `FlushState` method to its `ServiceProvider` to reset it. Goravel calls it when the application refreshes, for example when a test calls `facades.App().Refresh()`. The method is optional, and existing providers need no change.
-
-```go
-var cache map[string]string
-
-type ServiceProvider struct{}
-
-func (r *ServiceProvider) Register(app foundation.Application) {}
-
-func (r *ServiceProvider) Boot(app foundation.Application) {
-	cache = make(map[string]string)
-}
-
-func (r *ServiceProvider) FlushState(app foundation.Application) {
-	cache = nil
-}
-```
-
-Goravel can reset the application in three ways:
-
-| Method | What it does | Calls `FlushState` |
-| --- | --- | --- |
-| `facades.App().Fresh()` | Drops the resolved facade instances, except the configuration, so they are created again on next use. | No |
-| `facades.App().Refresh()` | Runs `Fresh`, then registers and boots all providers again. Use it after changing the configuration. | Yes |
-| `facades.App().Restart()` | Stops the [runners](#runners), runs `Refresh`, and starts the runners again. | Yes |
-
-Keep in mind:
-
-- Only reset your own state, and do not rely on other providers' state or on the order in which they are flushed. You may read the configuration, but do not resolve other facades.
-- It must work when the state is already empty.
-- Call `Refresh` only when nothing else is using the application, and do not reuse facades, clients, or connections resolved before it.
 
 ## Runners
 
@@ -173,3 +139,37 @@ func Boot() contractsfoundation.Application {
 		Create()
 }
 ```
+
+## Resetting Package State
+
+A package that caches state between calls has to clear that cache when the application is rebuilt, or the next test starts on data the previous one left behind. If your package keeps package-level state, such as a cache, add a `FlushState` method to its `ServiceProvider` to reset it. Goravel calls it when the application refreshes, for example when a test calls `facades.App().Refresh()`. The method is optional, and existing providers need no change.
+
+```go
+var cache map[string]string
+
+type ServiceProvider struct{}
+
+func (r *ServiceProvider) Register(app foundation.Application) {}
+
+func (r *ServiceProvider) Boot(app foundation.Application) {
+	cache = make(map[string]string)
+}
+
+func (r *ServiceProvider) FlushState(app foundation.Application) {
+	cache = nil
+}
+```
+
+Goravel can reset the application in three ways:
+
+| Method | What it does | Calls `FlushState` |
+| --- | --- | --- |
+| `facades.App().Fresh()` | Drops the resolved facade instances, except the configuration, so they are created again on next use. | No |
+| `facades.App().Refresh()` | Runs `Fresh`, then registers and boots all providers again. Use it after changing the configuration. | Yes |
+| `facades.App().Restart()` | Stops the [runners](#runners), runs `Refresh`, and starts the runners again. | Yes |
+
+Keep in mind:
+
+- Only reset your own state, and do not rely on other providers' state or on the order in which they are flushed. You may read the configuration, but do not resolve other facades.
+- It must work when the state is already empty.
+- Call `Refresh` only when nothing else is using the application, and do not reuse facades, clients, or connections resolved before it.

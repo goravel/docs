@@ -4,9 +4,11 @@
 
 ## Introduction
 
-Goravel's broadcasting allows you to push realtime, live-updating data to your frontend over WebSockets. Instead of the client polling the server for changes, your backend broadcasts events to named channels, and subscribed clients receive them instantly.
+A broadcast is a message your application sends over a WebSocket that the browser already holds open. The page never asks for it: the data arrives when the server sends it.
 
-The core concepts are simple: clients connect to channels on the frontend, while your Goravel application broadcasts events to these channels on the backend.
+Two sides meet on one channel name. The browser subscribes to a channel, and the server dispatches an event to that same name; the broadcast server connects them. Goravel owns the server half: the event class, the subscription rule, and the dispatch call.
+
+A dispatch is a queued job by default. `facades.Broadcast().Dispatch()` puts the message on the queue unless the event overrides `BroadcastNow()`, so a worker has to be running before anything reaches the browser.
 
 ## Installation
 
@@ -25,6 +27,27 @@ This creates `config/broadcasting.go` and registers the `broadcasting.ServicePro
 | `pusher` | Broadcasts to any [Pusher](https://pusher.com/channels) protocol compatible server, such as [Soketi](https://docs.soketi.app/) |
 | `log`    | Writes broadcasts to the log, useful for local development                                                                     |
 | `null`   | Discards all broadcasts, useful for testing                                                                                    |
+
+::: tip
+With `BROADCAST_CONNECTION=log`, every broadcast is written to the log. You can follow a dispatch from the controller to the worker without a Pusher server.
+:::
+
+## Follow An Order Update To The Browser
+
+One shipped order shows how the parts fit. Read the five steps once, then build them in order.
+
+1. The browser subscribes with Echo to `orders.1`, a private channel. Echo asks `/broadcasting/auth` whether the current user may listen.
+2. The callback registered with `facades.Broadcast().Channel("orders.{orderId}", ...)` in `routes/channels.go` answers that request. It receives the user ID and the `orderId` taken from the channel name, and returns whether the subscription is allowed.
+3. The order controller calls `facades.Broadcast().Dispatch(context.Background(), &events.OrderShipped{OrderID: 1})`.
+4. `Dispatch` reads the four `ShouldBroadcast` methods on the event. `BroadcastWhen` decides whether to send, `BroadcastOn` names the channel, `BroadcastAs` names the message, and `BroadcastWith` builds the payload.
+5. The queue job runs on the worker and passes the payload to the driver. The broadcast server forwards it to the subscribed browser, and Echo's `listen` callback receives it.
+
+Four files carry the work:
+
+- `app/events/order_shipped.go` — the event and its `ShouldBroadcast` methods.
+- `app/http/controllers/order_controller.go` — the dispatch call.
+- `routes/channels.go` — the authorization callback.
+- `resources/js/app.js` — the Echo subscription.
 
 ## Defining Broadcast Events
 
@@ -87,6 +110,8 @@ func (e *OrderShipped) BroadcastWhen() bool {
 | `PublicChannel`   | `orders`           | Anyone can subscribe                         |
 | `PrivateChannel`  | `private-orders`   | Requires authentication and authorization    |
 | `PresenceChannel` | `presence-orders`  | Like private, plus exposes who is subscribed |
+
+A broadcast event travels through `facades.Broadcast()`, not `facades.Event()`, so it needs no `WithEventListeners` entry. That registration is for [application events](event.md#register-events-listeners).
 
 ### Optional Contracts
 
@@ -224,7 +249,7 @@ func (c *OrderController) Ship(ctx http.Context) http.Response {
 
 ## Receiving Broadcasts
 
-Since Goravel's broadcast drivers speak the [Pusher protocol](https://pusher.com/docs/channels/library_auth_reference/pusher-websockets-protocol/), you can receive broadcasts with [Laravel Echo](#laravel-echo) or with a raw WebSocket client.
+Since Goravel's broadcast drivers speak the [Pusher protocol](https://pusher.com/docs/channels/library_auth_reference/pusher-websockets-protocol/), you can receive broadcasts with [Laravel Echo](#laravel-echo) or with a raw WebSocket client. Echo is the usual choice and it handles the subscription handshake for you; the raw client is for a frontend that cannot use Echo.
 
 ### Laravel Echo
 

@@ -2,115 +2,85 @@
 
 ## 简介
 
-Artisan 是 Goravel 自带的命令行工具。 该模块可以使用 `facades.Artisan()` 进行操作。 它提供了许多有用的命令，这些命令可以在构建应用时为你提供帮助。 你可以通过命令查看所有可用的 Artisan 命令。
+Artisan 是应用的命令行入口，通过 `facades.Artisan()` 使用。它运行框架自带的命令，承载你编写的命令，也可以在应用代码中调用。查看所有可用命令：
 
 ```shell
-./artisan list
-
-# 或
 go run . artisan list
 ```
 
 每个命令都包含了一个 `help` 参数，它会显示命令的可用参数及选项。
 
 ```shell
-./artisan migrate --help
+go run . artisan migrate --help
 ```
 
-如果不想重复输入 `./artisan ...` 命令，你可以在终端中为这个命令添加一个别名：
+如果不想重复输入 `go run . artisan ...` 命令，你可以在终端中为这个命令添加一个别名：
 
 ```shell
 echo -e "\r\nalias artisan=\"go run . artisan\"" >>~/.zshrc
 ```
 
-随后你就可以简单的运行以下命令：
+随后你就可以运行以下命令：
 
 ```shell
 artisan make:controller DemoController
 ```
-
-你也可以使用 `artisan` shell 脚本来运行内置命令。
 
 ### 生成命令
 
 使用 `make:command` 命令将在 `app/console/commands` 目录中创建一个新的命令。 如果你的应用程序中不存在此目录，请不要担心，它将在你第一次运行 make:command 命令时自动创建：
 
 ```shell
-./artisan make:command SendEmails
-./artisan make:command user/SendEmails
+go run . artisan make:command SendEmails
+go run . artisan make:command user/SendEmails
 ```
 
 所有 `make:*` 命令都接受多个名称，用空格分隔：
 
 ```shell
-./artisan make:controller UserController PostController
-./artisan make:middleware Auth CORS
+go run . artisan make:controller UserController PostController
+go run . artisan make:middleware Auth CORS
 ```
 
 每个名称都会像单独运行命令一样创建。某个名称失败（例如文件已存在）时会报告错误，剩余名称仍会继续处理。标志会应用到每个名称。
 
 有两个标志不能与多个名称一起使用，因为它们只描述一个文件：`make:model` 的 `--table` 和 `make:migration` 的 `--model`。
 
-### 命令钩子
+### 命令结构
 
-命令钩子可以在不修改 Artisan 命令的情况下，在命令前后运行代码。常见用途是在生产环境执行 `migrate` 前确认，以及为每个命令记录审计日志。
-
-钩子实现 `console.CommandHook`：
+生成命令后，需要给该类的 signature 和 description 属性定义适当的值。 执行命令时将调用`handle`方法。 你可以将命令逻辑放在此方法中。
 
 ```go
-package hooks
+package commands
 
 import (
   "github.com/goravel/framework/contracts/console"
   "github.com/goravel/framework/contracts/console/command"
-
-  "goravel/app/facades"
 )
 
-type ConfirmMigrate struct{}
-
-func (r *ConfirmMigrate) Before(ctx console.Context) (bool, error) {
-  if facades.Config().GetString("app.env") != "production" {
-    return true, nil
-  }
-
-  return ctx.Confirm("Run migrations in production?"), nil
+type SendEmails struct {
 }
 
-func (r *ConfirmMigrate) After(ctx console.Context, handleErr error) error {
-  return handleErr
+// Signature The name and signature of the console command.
+func (receiver *SendEmails) Signature() string {
+  return "emails"
 }
 
-func (r *ConfirmMigrate) Flags() []command.Flag {
+// Description The console command description.
+func (receiver *SendEmails) Description() string {
+  return "Send emails"
+}
+
+// Extend The console command extend.
+func (receiver *SendEmails) Extend() command.Extend {
+  return command.Extend{}
+}
+
+// Handle Execute the console command.
+func (receiver *SendEmails) Handle(ctx console.Context) error {
   return nil
 }
 ```
-
-在 `bootstrap/app.go` 中通过 `WithCommandHooks` 注册钩子：
-
-```go
-func Boot() contractsfoundation.Application {
-  return foundation.Setup().
-    WithCommandHooks(func() map[string][]console.CommandHook {
-      return map[string][]console.CommandHook{
-        "migrate": {&hooks.ConfirmMigrate{}},
-        "make:*":  {&hooks.AuditLog{}},
-      }
-    }).
-    WithConfig(config.Boot).
-    Create()
-}
-```
-
-键是精确的命令签名（如 `migrate`）或 `*` 通配符（如 `make:*`）。`Before` 先运行；返回 `false` 或错误会跳过 `Handle` 和所有 `After`。`After` 最后运行并接收 `Handle` 的错误，其返回值会替换该错误。`Flags()` 会为每个匹配的命令添加标志。
-
-一步生成并注册钩子：
-
-```shell
-./artisan make:command-hook ConfirmMigrate --command=migrate
-```
-
-没有 `--command` 时，钩子会注册到 `*`。匹配顺序和标志冲突规则参见[接口定义](https://github.com/goravel/framework/blob/master/contracts/console/command.go)。
 
 ### 注册命令
 
@@ -166,42 +136,6 @@ func Boot() contractsfoundation.Application {
 过滤器适用于所有命令，包括通过 `WithCommands` 添加的命令，因此用户无法通过手动添加命令来绕过过滤器。
 :::
 
-### 命令结构
-
-生成命令后，需要给该类的 signature 和 description 属性定义适当的值。 执行命令时将调用`handle`方法。 你可以将命令逻辑放在此方法中。
-
-```go
-package commands
-
-import (
-  "github.com/goravel/framework/contracts/console"
-  "github.com/goravel/framework/contracts/console/command"
-)
-
-type SendEmails struct {
-}
-
-// Signature The name and signature of the console command.
-func (receiver *SendEmails) Signature() string {
-  return "emails"
-}
-
-// Description The console command description.
-func (receiver *SendEmails) Description() string {
-  return "Send emails"
-}
-
-// Extend The console command extend.
-func (receiver *SendEmails) Extend() command.Extend {
-  return command.Extend{}
-}
-
-// Handle Execute the console command.
-func (receiver *SendEmails) Handle(ctx console.Context) error {
-  return nil
-}
-```
-
 ## 命令 I/O
 
 ### 检索输入
@@ -213,7 +147,7 @@ func (receiver *SendEmails) Handle(ctx console.Context) error {
 直接在命令后跟参数：
 
 ```shell
-./artisan send:emails SUBJECT EMAIL_1 EMAIL_2
+go run . artisan send:emails SUBJECT EMAIL_1 EMAIL_2
 ```
 
 定义：
@@ -319,8 +253,8 @@ func (receiver *ListCommand) Handle(ctx console.Context) error {
 使用：
 
 ```shell
-./artisan emails --lang Chinese
-./artisan emails -l Chinese
+go run . artisan emails --lang Chinese
+go run . artisan emails -l Chinese
 ```
 
 除了 `command.StringFlag`，我们还可以其他类型的 `Flag` 与 `Option*`：`StringSliceFlag`, `BoolFlag`, `Float64Flag`, `Float64SliceFlag`, `IntFlag`, `IntSliceFlag`, `Int64Flag`, `Int64SliceFlag`。
@@ -690,7 +624,7 @@ func (r *Serve) Shutdown(ctx console.Context) error {
 
 ## 分类
 
-可以将一组命令设置为同一个分类，方便在 `./artisan list` 中查看：
+可以将一组命令设置为同一个分类，方便在 `go run . artisan list` 中查看：
 
 ```go
 // Extend The console command extend.
@@ -714,10 +648,71 @@ facades.Route().Get("/", func(ctx http.Context) http.Response {
 })
 ```
 
+## 命令钩子
+
+命令钩子可以在不修改 Artisan 命令的情况下，在命令前后运行代码。常见用途是在生产环境执行 `migrate` 前确认，以及为每个命令记录审计日志。
+
+钩子实现 `console.CommandHook`：
+
+```go
+package hooks
+
+import (
+  "github.com/goravel/framework/contracts/console"
+  "github.com/goravel/framework/contracts/console/command"
+
+  "goravel/app/facades"
+)
+
+type ConfirmMigrate struct{}
+
+func (r *ConfirmMigrate) Before(ctx console.Context) (bool, error) {
+  if facades.Config().GetString("app.env") != "production" {
+    return true, nil
+  }
+
+  return ctx.Confirm("Run migrations in production?"), nil
+}
+
+func (r *ConfirmMigrate) After(ctx console.Context, handleErr error) error {
+  return handleErr
+}
+
+func (r *ConfirmMigrate) Flags() []command.Flag {
+  return nil
+}
+```
+
+在 `bootstrap/app.go` 中通过 `WithCommandHooks` 注册钩子：
+
+```go
+func Boot() contractsfoundation.Application {
+  return foundation.Setup().
+    WithCommandHooks(func() map[string][]console.CommandHook {
+      return map[string][]console.CommandHook{
+        "migrate": {&hooks.ConfirmMigrate{}},
+        "make:*":  {&hooks.AuditLog{}},
+      }
+    }).
+    WithConfig(config.Boot).
+    Create()
+}
+```
+
+键是精确的命令签名（如 `migrate`）或 `*` 通配符（如 `make:*`）。`Before` 先运行；返回 `false` 或错误会跳过 `Handle` 和所有 `After`。`After` 最后运行并接收 `Handle` 的错误，其返回值会替换该错误。`Flags()` 会为每个匹配的命令添加标志。
+
+一步生成并注册钩子：
+
+```shell
+go run . artisan make:command-hook ConfirmMigrate --command=migrate
+```
+
+没有 `--command` 时，钩子会注册到 `*`。匹配顺序和标志冲突规则参见[接口定义](https://github.com/goravel/framework/blob/master/contracts/console/command.go)。
+
 ## 禁用打印颜色
 
 有些命令默认会打印颜色，例如 `list` 命令。 但在某些终端或日志中颜色值会是乱码。 这时你可以使用 `--no-ansi` 选项禁用打印颜色：
 
 ```shell
-./artisan list --no-ansi
+go run . artisan list --no-ansi
 ```

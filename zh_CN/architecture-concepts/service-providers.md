@@ -13,7 +13,7 @@
 服务提供者包含`Register`和`Boot`方法。 在 `Register` 方法中，你只应该将实例绑定到[服务容器](./service-container.md)中。 不要在 `Register` 方法中注册任何事件监听器、路由或其他任何功能组件，请在 `Boot` 方法中实现。
 
 ```bash
-./artisan make:provider YourServiceProviderName
+go run . artisan make:provider YourServiceProviderName
 ```
 
 artisan CLI可以通过`make:provider`命令生成一个新的提供者。 新的服务提供商将自动注册在 `bootstrap/providers.go::Providers()` 函数中，并且该函数将由 `WithProviders` 调用。
@@ -56,40 +56,6 @@ func (r *ServiceProvider) Register(app foundation.Application) {
 
 func (r *ServiceProvider) Boot(app foundation.Application) {}
 ```
-
-## 重置包状态
-
-如果你的包持有包级别的状态，例如缓存，可以在它的 `ServiceProvider` 中添加 `FlushState` 方法来重置该状态。应用程序刷新时 Goravel 会调用它，例如测试中调用 `facades.App().Refresh()` 时。该方法是可选的，现有的 `ServiceProvider` 无需任何修改。
-
-```go
-var cache map[string]string
-
-type ServiceProvider struct{}
-
-func (r *ServiceProvider) Register(app foundation.Application) {}
-
-func (r *ServiceProvider) Boot(app foundation.Application) {
-	cache = make(map[string]string)
-}
-
-func (r *ServiceProvider) FlushState(app foundation.Application) {
-	cache = nil
-}
-```
-
-Goravel 提供三种重置应用程序的方式：
-
-| 方法 | 作用 | 调用 `FlushState` |
-| --- | --- | --- |
-| `facades.App().Fresh()` | 丢弃已解析的门面实例（配置除外），下次使用时重新创建。 | 否 |
-| `facades.App().Refresh()` | 执行 `Fresh`，然后重新注册并启动所有 `ServiceProvider`。修改配置后使用。 | 是 |
-| `facades.App().Restart()` | 停止 [Runners](#runners)，执行 `Refresh`，然后重新启动 Runners。 | 是 |
-
-注意事项：
-
-- 只重置你自己的状态，不要依赖其他 `ServiceProvider` 的状态或重置顺序。你可以读取配置，但不要解析其他门面。
-- 状态已经为空时，调用也必须正常工作。
-- 只在没有其他代码使用应用程序时调用 `Refresh`，并且不要复用刷新之前解析出的门面、客户端或连接。
 
 ## Runners
 
@@ -173,3 +139,37 @@ func Boot() contractsfoundation.Application {
 		Create()
 }
 ```
+
+## 重置包状态
+
+如果你的包在多次调用之间缓存状态，在应用重建时必须清掉这份缓存，否则下一个测试会从上一次测试留下的数据开始。如果你的包持有包级别的状态，例如缓存，可以在它的 `ServiceProvider` 中添加 `FlushState` 方法来重置该状态。应用程序刷新时 Goravel 会调用它，例如测试中调用 `facades.App().Refresh()` 时。该方法是可选的，现有的 `ServiceProvider` 无需任何修改。
+
+```go
+var cache map[string]string
+
+type ServiceProvider struct{}
+
+func (r *ServiceProvider) Register(app foundation.Application) {}
+
+func (r *ServiceProvider) Boot(app foundation.Application) {
+	cache = make(map[string]string)
+}
+
+func (r *ServiceProvider) FlushState(app foundation.Application) {
+	cache = nil
+}
+```
+
+Goravel 提供三种重置应用程序的方式：
+
+| 方法 | 作用 | 调用 `FlushState` |
+| --- | --- | --- |
+| `facades.App().Fresh()` | 丢弃已解析的门面实例（配置除外），下次使用时重新创建。 | 否 |
+| `facades.App().Refresh()` | 执行 `Fresh`，然后重新注册并启动所有 `ServiceProvider`。修改配置后使用。 | 是 |
+| `facades.App().Restart()` | 停止 [Runners](#runners)，执行 `Refresh`，然后重新启动 Runners。 | 是 |
+
+注意事项：
+
+- 只重置你自己的状态，不要依赖其他 `ServiceProvider` 的状态或重置顺序。你可以读取配置，但不要解析其他门面。
+- 状态已经为空时，调用也必须正常工作。
+- 只在没有其他代码使用应用程序时调用 `Refresh`，并且不要复用刷新之前解析出的门面、客户端或连接。

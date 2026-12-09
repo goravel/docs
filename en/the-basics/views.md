@@ -66,6 +66,75 @@ if facades.View().Exists("welcome.tmpl") {
 }
 ```
 
+## Reusing A Page Shell Across Views
+
+A page shell is two or more partial files plus a page view that pulls them in. The `<!DOCTYPE>`, the `<head>` and the closing tags live in the partials, and each partial is a file whose `define` name is its own path:
+
+```html
+// resources/views/partials/header.tmpl
+{{ define "partials/header.tmpl" }}
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <title>{{ .title }}</title>
+  </head>
+  <body>
+{{ end }}
+```
+
+```html
+// resources/views/partials/footer.tmpl
+{{ define "partials/footer.tmpl" }}
+  </body>
+</html>
+{{ end }}
+```
+
+The page view includes both with `template`, and passes `.` to each:
+
+```html
+// resources/views/dashboard.tmpl
+{{ define "dashboard.tmpl" }}
+  {{ template "partials/header.tmpl" . }}
+  <h1>Welcome, {{ .user.Name }}</h1>
+  {{ template "partials/footer.tmpl" . }}
+{{ end }}
+```
+
+The controller returns the page view, never a partial:
+
+```go
+// app/http/controllers/dashboard_controller.go
+package controllers
+
+import (
+	"github.com/goravel/framework/contracts/http"
+
+	"goravel/app/facades"
+	"goravel/app/models"
+)
+
+func (r *DashboardController) Show(ctx http.Context) http.Response {
+	var user models.User
+	if err := facades.Orm().Query().Find(&user, 1); err != nil {
+		return ctx.Response().String(http.StatusInternalServerError, err.Error())
+	}
+
+	return ctx.Response().View().Make("dashboard.tmpl", map[string]any{
+		"title": "Dashboard",
+		"user":  user,
+	})
+}
+```
+
+::: v-pre
+The `.` in `{{ template "partials/header.tmpl" . }}` hands the page's data to the partial, which is how `{{ .title }}` resolves inside the header.
+:::
+
+::: tip
+A partial is a view like any other. It needs its own file, and its `define` name is its path from `resources/views`.
+:::
+
 ## Registering Views From Packages
 
 Extension packages may register their own view directory using the `LoadViewsFrom` method. This allows packages to provide default views without cluttering the user's `resources/views` directory:

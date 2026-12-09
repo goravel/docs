@@ -6,6 +6,18 @@ Goravel 的事件系统提供了一个简单的观察者模式的实现，允许
 
 事件系统可以作为一个非常棒的方式来解耦你的系统的方方面面，因为一个事件可以有多个完全不相关的监听者。 例如，你希望每当有订单发出的时候都给你发送一个 Slack 通知。 你不必将处理订单的代码和发送 Slack 消息的代码放在一起，你只需要触发一个 `app/events/OrderShipped` 事件，然后事件监听者可以收到这个事件然后发送 Slack 通知。
 
+## 生成事件和监听器
+
+你可以使用 `make:event` 以及 `make:listener` 用于生成单个事件和监听器的 `Artisan` 命令：
+
+```shell
+go run . artisan make:event PodcastProcessed
+go run . artisan make:event user/PodcastProcessed
+
+go run . artisan make:listener SendPodcastNotification
+go run . artisan make:listener user/SendPodcastNotification
+```
+
 ## 注册事件和监听器
 
 在 `bootstrap/app.go` 中使用 `WithEventListeners` 注册应用监听器。回调为每个 `event.On`、`event.OnFunc` 或 `event.Handle` 调用返回一个注册，每个注册通过 `event.Name` 或 `event.Of` 选择事件。`event.Handle` 从函数类型获取目标：
@@ -39,18 +51,6 @@ func Boot() contractsfoundation.Application {
 
 ```go
 err := facades.Event().Listen(event.On(event.Of(&events.OrderShipped{}), &listeners.SendShipmentNotification{}))
-```
-
-### 生成事件和监听器
-
-你可以使用 `make:event` 以及 `make:listener` 用于生成单个事件和监听器的 `Artisan` 命令：
-
-```shell
-./artisan make:event PodcastProcessed
-./artisan make:event user/PodcastProcessed
-
-./artisan make:listener SendPodcastNotification
-./artisan make:listener user/SendPodcastNotification
 ```
 
 ## 定义事件
@@ -115,6 +115,8 @@ func (receiver *SendShipmentNotification) Handle(eventName string, args ...any) 
 
 事件名就是通配符监听器匹配的值。事件对象不会跨队列传递：排队的监听器在另一个进程中运行，所以它需要的每个值都必须放在 `args` 中。
 
+一个监听器出错不会阻止其他监听器。`Dispatch` 会运行所有已注册的监听器，把每个错误收集到返回的 `event.Result` 中，整体交给调用方：`result.Error()` 把它们合并成一个错误，`result.Errors()` 逐个列出。
+
 ## 事件监听器队列
 
 如果侦听器执行缓慢的任务如发送电子邮件或发出 HTTP 请求，你可以将任务丢给队列处理。 在开始使用队列监听器之前，请确保在你的服务器或者本地开发环境中 [配置队列](queues.md) 并启动一个队列监听器。
@@ -144,6 +146,8 @@ func (receiver *SendShipmentNotification) Handle(eventName string, args ...any) 
 当在数据库事务中调度排队的监听器时，它们可能会在提交数据库事务之前由队列进行处理。 发生这种情况时，你在数据库事务期间对模型或数据库记录所做的任何更新可能尚未反映在数据库中。 此外，在事务中创建的任何模型或数据库记录可能不存在于数据库中。 如果监听器依赖于这些模型，则在处理分派排队监听器的作业时，可能会发生意外错误。 这时需要将事件置于数据库事务之外。
 
 ## 调度事件
+
+一次调度把各部分连起来：事件类保存数据，`WithEventListeners` 为它注册监听器，`Dispatch` 运行目标匹配上的每个监听器。返回的 `event.Result` 报告执行结果，`result.Failed()` 告诉你是否有监听器返回了错误。
 
 使用 `facades.Event().Dispatch()` 调度事件，并传入可选的数据：
 
@@ -190,6 +194,32 @@ facades.Event().Listen(event.OnFunc(event.Name("user.*"), func(evt any, args ...
 
 重叠的模式按注册顺序运行。精确监听器先于通配符监听器运行。
 
+## 测试
+
+使用事件伪对象记录调度，而不是调用监听器：
+
+```go
+func (s *ExampleTestSuite) TestOrderShippedEvent() {
+  fake := facades.Event().Fake()
+  s.T().Cleanup(fake.Reset)
+
+  result := facades.Event().Dispatch(event.Of(&events.OrderShipped{}), event.Arg{
+    Type: "int", Value: 1,
+  })
+  s.False(result.Failed())
+
+  s.True(fake.AssertDispatched(event.Of(&events.OrderShipped{}), func(d event.Dispatched) bool {
+    return d.HasArg(1)
+  }))
+  s.True(fake.AssertDispatchedTimes(event.Of(&events.OrderShipped{}), 1))
+  s.True(fake.AssertNotDispatched(event.Of(&events.OrderCancelled{})))
+}
+```
+
+`AssertDispatched` 会对每个匹配的调度运行其函数。`Dispatched(event.Of(&events.OrderShipped{}))` 返回记录，每个 `Dispatched` 暴露 `Target()`、`Name()`、`Args()`、`Arg()` 和 `HasArg()`，而不是事件值。`Fake(event.Name("user.created"))` 只伪装该目标，`AssertListening` 检查监听器是否已注册到事件，`AssertListeningSignature` 按签名检查。被伪装的事件不会到达监听器。
+
+伪对象记录每次调度而不调用监听器，`t.Cleanup(fake.Reset)` 在测试结束时恢复真实调度器。
+
 ## `event.Arg.Type` 支持的类型
 
 ```go
@@ -222,29 +252,3 @@ string
 []float64
 []string
 ```
-
-## 测试
-
-使用事件伪对象记录调度，而不是调用监听器：
-
-```go
-func (s *ExampleTestSuite) TestOrderShippedEvent() {
-  fake := facades.Event().Fake()
-  s.T().Cleanup(fake.Reset)
-
-  result := facades.Event().Dispatch(event.Of(&events.OrderShipped{}), event.Arg{
-    Type: "int", Value: 1,
-  })
-  s.False(result.Failed())
-
-  s.True(fake.AssertDispatched(event.Of(&events.OrderShipped{}), func(d event.Dispatched) bool {
-    return d.HasArg(1)
-  }))
-  s.True(fake.AssertDispatchedTimes(event.Of(&events.OrderShipped{}), 1))
-  s.True(fake.AssertNotDispatched(event.Of(&events.OrderCancelled{})))
-}
-```
-
-`AssertDispatched` 会对每个匹配的调度运行其函数。`Dispatched(event.Of(&events.OrderShipped{}))` 返回记录，每个 `Dispatched` 暴露 `Target()`、`Name()`、`Args()`、`Arg()` 和 `HasArg()`，而不是事件值。`Fake(event.Name("user.created"))` 只伪装该目标，`AssertListening` 检查监听器是否已注册到事件，`AssertListeningSignature` 按签名检查。被伪装的事件不会到达监听器。
-
-伪对象记录每次调度而不调用监听器，`t.Cleanup(fake.Reset)` 在测试结束时恢复真实调度器。

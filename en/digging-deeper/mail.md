@@ -2,13 +2,15 @@
 
 ## Introduction
 
-Goravel can use `facades.Mail()` to easily send mail locally.
+Goravel sends mail through `facades.Mail()`. The facade fits a message written in one place, while a `Mailable` keeps a message and its data in a struct of its own, which suits a message the application sends from several places. Either form can be sent immediately or placed on the queue.
 
 ## Configuration
 
 Before sending an email, you need to configure the `config/mail.go` configuration file.
 
 ## Send Mail
+
+`Send()` delivers the message in the current request, built from the chain of `To`, `Subject`, `Content` and the other methods:
 
 ```go
 import "github.com/goravel/framework/mail"
@@ -35,6 +37,8 @@ err := facades.Mail().To([]string{"example@example.com"}).
 ```
 
 ## Send Mail By Queue
+
+`Queue()` takes the same chain as `Send()` and hands the message to a queue worker instead of sending it now:
 
 ```go
 import "github.com/goravel/framework/mail"
@@ -66,7 +70,7 @@ err := facades.Mail().To([]string{"example@example.com"}).
 
 ## Setting Sender
 
-Framework uses `MAIL_FROM_ ADDRESS` and `MAIL_FROM_ NAME` in the `config/mail.go` configuration file as global senders. You can also customize the sender, but you need to note that the mail address needs to be consistent with the configured STMP:
+`From()` overrides the global sender for one message. The framework reads `MAIL_FROM_ADDRESS` and `MAIL_FROM_NAME` from the `config/mail.go` configuration file as global senders. You can also customize the sender, but you need to note that the mail address needs to be consistent with the configured SMTP:
 
 ```go
 import "github.com/goravel/framework/mail"
