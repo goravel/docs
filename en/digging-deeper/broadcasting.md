@@ -274,10 +274,10 @@ window.Echo = new Echo({
 })
 ```
 
-Subscribe to a channel and listen for events:
+Subscribe to the private channel and listen for events:
 
 ```js
-Echo.channel(`orders.${orderId}`).listen('.order.shipped', (e) => {
+Echo.private(`orders.${orderId}`).listen('.order.shipped', (e) => {
   console.log(e.order)
 })
 ```

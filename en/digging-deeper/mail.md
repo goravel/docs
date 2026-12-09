@@ -2,7 +2,7 @@
 
 ## Introduction
 
-Goravel sends mail through `facades.Mail()`. The facade fits a message written in one place, while a `Mailable` keeps a message and its data in a struct of its own, which suits a message the application sends from several places. Either form can be sent immediately or placed on the queue.
+Goravel sends mail through `facades.Mail()`. The facade builds one message where you send it, with no class to create. A `Mailable` keeps a message and its data in a struct of its own. That suits a message the application sends from several places. Either form can be sent immediately or placed on the queue.
 
 ## Configuration
 

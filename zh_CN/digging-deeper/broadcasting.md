@@ -274,10 +274,10 @@ window.Echo = new Echo({
 })
 ```
 
-订阅频道并监听事件：
+订阅私有频道并监听事件：
 
 ```js
-Echo.channel(`orders.${orderId}`).listen('.order.shipped', (e) => {
+Echo.private(`orders.${orderId}`).listen('.order.shipped', (e) => {
   console.log(e.order)
 })
 ```

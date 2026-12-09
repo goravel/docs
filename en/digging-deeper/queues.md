@@ -228,7 +228,7 @@ func Boot() contractsfoundation.Application {
 You can check [the default queue runner](https://github.com/goravel/framework/blob/master/queue/runners.go) for reference.
 
 ::: tip
-A container that runs only the worker can turn the other runners off. Set `app.disabled_runners` in `config/app.go`, for example to `[]string{"goravel:http", "goravel:grpc", "goravel:schedule"}`; see [Disabled Runners](../getting-started/configuration.md#disabled-runners).
+A container that runs only the worker can turn the other runners off. Set `app.disabled_runners` in `config/app.go`, for example to `[]string{"goravel:http", "goravel:grpc", "goravel:schedule", "goravel:telemetry"}`; see [Disabled Runners](../getting-started/configuration.md#disabled-runners).
 :::
 
 ### Multiple Queues
@@ -247,6 +247,17 @@ if err := facades.Queue().Worker(queue.Args{
 ```
 
 This worker drains `high` before `default`, and records a failed job under the queue it came from. Dispatching with `OnQueue` still targets one queue. The first queue in the list remains the connection's default dispatch target.
+
+### Push-Based Consumers
+
+A platform that pushes messages to the application, such as AWS Lambda with an SQS event source mapping or a Pub/Sub push subscription, can run one reserved job with `Worker.Process`:
+
+```go
+worker := facades.Queue().Worker(queue.Args{Connection: "sqs", Queue: "jobs", Tries: 3})
+released, err := worker.Process(ctx, reservedJob)
+```
+
+`Process` applies the same retry, chain, failed-job and delete semantics as `Run`. It returns `released = true` when the job did not finish and must stay in the queue. The integration package builds the `ReservedJob`; application code normally uses the worker loop.
 
 ## Worker And Connection Options
 
@@ -285,17 +296,6 @@ The `timeout` option (default `5`, in seconds) bounds each blocking receive call
 ```
 
 An integer, a numeric string, a `json.Number` or a duration string such as `"10s"` is accepted. A missing or invalid value falls back to 5 seconds.
-
-### Push-Based Consumers
-
-A platform that pushes messages to the application, such as AWS Lambda with an SQS event source mapping or a Pub/Sub push subscription, can run one reserved job with `Worker.Process`:
-
-```go
-worker := facades.Queue().Worker(queue.Args{Connection: "sqs", Queue: "jobs", Tries: 3})
-released, err := worker.Process(ctx, reservedJob)
-```
-
-`Process` applies the same retry, chain, failed-job and delete semantics as `Run`. It returns `released = true` when the job did not finish and must stay in the queue. The integration package builds the `ReservedJob`; application code normally uses the worker loop.
 
 ## Dispatching Jobs
 

@@ -143,7 +143,7 @@ facades.Route().Group(func(router route.Router) {
 
 ## Routing Prefix
 
-`Prefix` puts a path segment in front of every route registered after it:
+`Prefix` returns a router that puts a path segment in front of every route chained on it:
 
 ```go
 facades.Route().Prefix("users").Get("/", userController.Show)

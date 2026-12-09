@@ -132,7 +132,7 @@ You can use the `Flush` method to clear all caches:
 bool := facades.Cache().Flush()
 ```
 
-### Incrementing / Decrementing Values
+### Incrementing / Decrementing Values {#incrementing--decrementing-values}
 
 The `Increment` and `Decrement` methods may be used to adjust the value of integer items in the cache. Both methods accept an optional second argument indicating the amount by which to increment or decrement the item's value:
 

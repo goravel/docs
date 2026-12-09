@@ -228,7 +228,7 @@ func Boot() contractsfoundation.Application {
 你可以参考[默认队列 runner](https://github.com/goravel/framework/blob/master/queue/runners.go)。
 
 ::: tip
-只运行工作器的容器可以关掉其他 runner。在 `config/app.go` 中设置 `app.disabled_runners`，例如 `[]string{"goravel:http", "goravel:grpc", "goravel:schedule"}`；参见[禁用 Runners](../getting-started/configuration.md#禁用-runners)。
+只运行工作器的容器可以关掉其他 runner。在 `config/app.go` 中设置 `app.disabled_runners`，例如 `[]string{"goravel:http", "goravel:grpc", "goravel:schedule", "goravel:telemetry"}`；参见[禁用 Runners](../getting-started/configuration.md#禁用-runners)。
 :::
 
 ### 多个队列
@@ -247,6 +247,17 @@ if err := facades.Queue().Worker(queue.Args{
 ```
 
 该工作器会先消费完 `high`，再消费 `default`，失败的任务会记录在它来自的队列下。使用 `OnQueue` 调度仍然只指定一个队列。列表中的第一个队列仍然是连接的默认调度目标。
+
+### 推送式消费者
+
+由平台向应用推送消息的场景，例如 AWS Lambda 的 SQS 事件源映射或 Pub/Sub 推送订阅，可以用 `Worker.Process` 运行一个预留任务：
+
+```go
+worker := facades.Queue().Worker(queue.Args{Connection: "sqs", Queue: "jobs", Tries: 3})
+released, err := worker.Process(ctx, reservedJob)
+```
+
+`Process` 应用与 `Run` 相同的重试、任务链、失败任务和删除语义。任务未完成且必须留在队列中时，它返回 `released = true`。`ReservedJob` 由集成包构建；应用代码通常使用工作器循环。
 
 ## Worker 与连接选项
 
@@ -285,17 +296,6 @@ if err := facades.Queue().Worker(queue.Args{
 ```
 
 该值可以是整数、数字字符串、`json.Number` 或 `"10s"` 这样的时长字符串。缺失或无效的值会回退到 5 秒。
-
-### 推送式消费者
-
-由平台向应用推送消息的场景，例如 AWS Lambda 的 SQS 事件源映射或 Pub/Sub 推送订阅，可以用 `Worker.Process` 运行一个预留任务：
-
-```go
-worker := facades.Queue().Worker(queue.Args{Connection: "sqs", Queue: "jobs", Tries: 3})
-released, err := worker.Process(ctx, reservedJob)
-```
-
-`Process` 应用与 `Run` 相同的重试、任务链、失败任务和删除语义。任务未完成且必须留在队列中时，它返回 `released = true`。`ReservedJob` 由集成包构建；应用代码通常使用工作器循环。
 
 ## 调度任务
 

@@ -487,6 +487,8 @@ The unread count for a badge comes from `WhereNull` and `Count` on the same tabl
 ```go
 // app/http/controllers/notification_controller.go
 func (c *NotificationController) Unread(ctx http.Context) http.Response {
+  userID := ctx.Request().Input("user_id")
+
   count, err := facades.Orm().Query().Model(&models.Notification{}).
     Where("notifiable_id", userID).
     WhereNull("read_at").

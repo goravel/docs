@@ -143,7 +143,7 @@ facades.Route().Group(func(router route.Router) {
 
 ## 路由前缀
 
-`Prefix` 为之后注册的每条路由加上一段路径前缀：
+`Prefix` 返回一个路由器，为在它上面链式调用的每条路由加上一段路径前缀：
 
 ```go
 facades.Route().Prefix("users").Get("/", userController.Show)

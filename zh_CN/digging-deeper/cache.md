@@ -132,7 +132,7 @@ bool := facades.Cache().Forget("goravel")
 bool := facades.Cache().Flush()
 ```
 
-### 递增 / 递减值
+### 递增 / 递减值 {#递增--递减值}
 
 `Increment` 和 `Decrement` 方法可用于调整缓存中整数项的值。 这两种方法都接受一个可选的第二个参数，指示增加或减少项目值的数量：
 
