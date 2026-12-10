@@ -13,7 +13,7 @@
 
 ## 配置
 
-数据库的配置文件在 config/database.go 文件中。 你可以在这个文件中配置所有的数据库连接，并指定默认的数据库连接。 该文件中的大部分配置都基于项目的环境变量。
+数据库的配置文件在 config/database.go 文件中。 你可以在这个文件中配置所有的数据库连接，并指定默认的数据库连接。 该文件中的大部分配置都基于项目的环境变量。 本节介绍连接池、预编译语句缓存和读写分离。
 
 ### 连接池
 
@@ -25,6 +25,33 @@
 | pool.max_open_conns    | 最大连接数    |
 | pool.conn_max_idletime | 连接最大空闲时间 |
 | pool.conn_max_lifetime | 连接最大生命周期 |
+
+### 预编译语句缓存
+
+Goravel 可以为 Orm、其查询构建器和 Schema 操作缓存预编译语句。该缓存默认关闭。当同一段 SQL 会重复执行，且驱动或代理支持跨查询的预编译语句时，可以开启。
+
+```go
+"prepare_stmt": map[string]any{
+  // 为每个连接缓存预编译语句。
+  "enabled": config.Env("DB_PREPARE_STMT", false),
+  // 每个连接保留的最大语句数。
+  "max_size": config.Env("DB_PREPARE_STMT_MAX_SIZE", 1000),
+  // 缓存语句的保留时间，单位为秒。
+  "ttl": config.Env("DB_PREPARE_STMT_TTL", 3600),
+},
+```
+
+| 配置键                | 描述           | 默认值  | 单位 |
+| ------------------ | ------------ | ---- | -- |
+| prepare_stmt.enabled  | 为每个连接缓存预编译语句 | false | -  |
+| prepare_stmt.max_size | 每个连接缓存的最大语句数 | 1000  | 条  |
+| prepare_stmt.ttl      | 缓存语句的保留时间    | 3600  | 秒  |
+
+`max_size` 和 `ttl` 仅在 `enabled` 为 `true` 时生效。修改后需要重启应用才会生效。
+
+该缓存作用于 `facades.Orm()` 和 `facades.Schema()`。`facades.DB()` 通过 SQLx 在原始连接池上执行，不使用该缓存。
+
+当驱动或其前方的代理（例如事务池模式下的 PgBouncer）不支持跨查询的预编译语句时，请保持缓存关闭。迁移修改表结构后，PostgreSQL 可能报错 `cached plan must not change result type`，直到语句过期或应用重启。
 
 ### 读写分离
 
@@ -163,15 +190,15 @@ Goravel 提供了几个 Artisan 命令来帮助你了解数据库的结构。
 可以使用 `db:show` 命令查看数据库中的所有表。
 
 ```bash
-./artisan db:show
-./artisan db:show --database=postgres
+go run . artisan db:show
+go run . artisan db:show --database=postgres
 ```
 
 也可以使用 `db:table` 命令查看指定表的结构。
 
 ```bash
-./artisan db:table
-./artisan db:table --database=postgres
+go run . artisan db:table
+go run . artisan db:table --database=postgres
 ```
 
 ### 表的摘要信息
@@ -179,6 +206,6 @@ Goravel 提供了几个 Artisan 命令来帮助你了解数据库的结构。
 如果你想获得数据库中单张表的概览，你可以执行 `db:table` Artisan命令。 这个命令提供了一个数据库表的概览，包括它的列、类型、属性、键和索引:
 
 ```bash
-./artisan db:table users
-./artisan db:table users --database=postgres
+go run . artisan db:table users
+go run . artisan db:table users --database=postgres
 ```

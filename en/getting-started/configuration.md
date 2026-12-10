@@ -54,7 +54,21 @@ facades.Config().GetInt("app.int", 1)
 
 // Get the configuration of the bool type
 facades.Config().GetBool("app.debug", true)
+
+// Get the configuration of the int64, float64, duration and time types
+facades.Config().GetInt64("reporting.timeout", 30)
+facades.Config().GetFloat64("reporting.threshold", 0.75)
+facades.Config().GetDuration("reporting.interval", time.Minute)
+facades.Config().GetTime("reporting.started_at", time.Now())
+
+// Get the configuration of the slice and map types
+facades.Config().GetStringSlice("reporting.queues", []string{"default"})
+facades.Config().GetIntSlice("reporting.retries", []int{1, 2, 3})
+facades.Config().GetStringMap("reporting.headers")
+facades.Config().GetStringMapString("reporting.headers")
 ```
+
+A string value read with `GetTime` is parsed as RFC 3339, `2006-01-02 15:04:05` or `2006-01-02`. An unparseable value returns the zero time.
 
 ## Set Configuration
 
@@ -64,33 +78,46 @@ facades.Config().Add("path.with.dot.case1", "value1")
 facades.Config().Add("path.with.dot", map[string]any{"case3": "value3"})
 ```
 
+## Inspect Configuration
+
+`Has` reports whether a path has a value. `Forget` hides a path and everything under it until `Add` sets it again. `All` returns a copy of the whole configuration:
+
+```go
+if facades.Config().Has("reporting") {
+  facades.Config().Forget("reporting.threshold")
+  cfg := facades.Config().All()
+}
+```
+
+`All` copies nested maps and slices; structs and pointers are shared.
+
 ## Get Project Information
 
 You can use the `artisan about` command to view the framework version, configuration, etc.
 
 ```bash
-./artisan about
+go run . artisan about
 ```
 
-### Maintenance Mode
+## Maintenance Mode
 
 If you installed the Route facade, you can use the `down` command to put your application into maintenance mode. By default, Goravel uses the `file` maintenance driver and stores maintenance metadata at the `framework/maintenance.json` storage path:
 
 ```shell
-./artisan down
+go run . artisan down
 ```
 
 You may provide a custom reason and HTTP status code for the maintenance response:
 
 ```shell
-./artisan down --reason="Upgrading database" --status=503
+go run . artisan down --reason="Upgrading database" --status=503
 ```
 
 The `down` command also supports redirecting users to a path or rendering a view while the application is in maintenance mode:
 
 ```shell
-./artisan down --redirect=/maintenance
-./artisan down --render=errors/503
+go run . artisan down --redirect=/maintenance
+go run . artisan down --render=errors/503
 ```
 
 When using `--render`, the view must already exist. If `--redirect` or `--render` is provided, the `--reason` response body is not used.
@@ -98,7 +125,7 @@ When using `--render`, the view must already exist. If `--redirect` or `--render
 You may allow temporary access to the application by setting a secret. Users can bypass maintenance mode by visiting the application with the matching `secret` query parameter:
 
 ```shell
-./artisan down --secret=let-me-in
+go run . artisan down --secret=let-me-in
 ```
 
 ```text
@@ -108,7 +135,7 @@ https://example.com?secret=let-me-in
 You can also let Goravel generate a random secret for you:
 
 ```shell
-./artisan down --with-secret
+go run . artisan down --with-secret
 ```
 
 The maintenance driver and cache store are configured in `config/app.go`. The default configuration reads from the `APP_MAINTENANCE_DRIVER` and `APP_MAINTENANCE_STORE` environment variables:
@@ -132,10 +159,10 @@ If `APP_MAINTENANCE_STORE` is not set, Goravel uses the default cache store. Run
 To bring the application out of maintenance mode, run the `up` command:
 
 ```shell
-./artisan up
+go run . artisan up
 ```
 
-### Disabled Runners
+## Disabled Runners
 
 When the application starts via `app.Start()`, Goravel automatically runs the auto-run [runners](../architecture-concepts/service-providers.md#runners) registered by service providers, such as the HTTP server, gRPC server, queue worker, scheduler, and telemetry. You can selectively skip specific runners in the main process by setting the `app.disabled_runners` option in `config/app.go`. The framework evaluates this list centrally, so the same option works for any current or future runner.
 

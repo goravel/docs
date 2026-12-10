@@ -53,7 +53,21 @@ facades.Config().GetInt("app.int", 1)
 
 // 获取布尔类型的配置
 facades.Config().GetBool("app.debug", true)
+
+// 获取 int64、float64、duration 和 time 类型的配置
+facades.Config().GetInt64("reporting.timeout", 30)
+facades.Config().GetFloat64("reporting.threshold", 0.75)
+facades.Config().GetDuration("reporting.interval", time.Minute)
+facades.Config().GetTime("reporting.started_at", time.Now())
+
+// 获取切片和 map 类型的配置
+facades.Config().GetStringSlice("reporting.queues", []string{"default"})
+facades.Config().GetIntSlice("reporting.retries", []int{1, 2, 3})
+facades.Config().GetStringMap("reporting.headers")
+facades.Config().GetStringMapString("reporting.headers")
 ```
+
+使用 `GetTime` 读取字符串值时，会按 RFC 3339、`2006-01-02 15:04:05` 或 `2006-01-02` 解析。无法解析时返回零值时间。
 
 ## 设置配置值
 
@@ -63,33 +77,46 @@ facades.Config().Add("path.with.dot.case1", "value1")
 facades.Config().Add("path.with.dot", map[string]any{"case3": "value3"})
 ```
 
+## 检查配置
+
+`Has` 判断路径是否有值。`Forget` 会隐藏路径及其下所有内容，直到再次调用 `Add`。`All` 返回整个配置的副本：
+
+```go
+if facades.Config().Has("reporting") {
+  facades.Config().Forget("reporting.threshold")
+  cfg := facades.Config().All()
+}
+```
+
+`All` 会复制嵌套的 map 和切片；struct 和指针则共享。
+
 ## 获取项目信息
 
 可以使用 `artisan about` 命令来查看框架的版本、配置等信息。
 
 ```bash
-./artisan about
+go run . artisan about
 ```
 
-### 维护模式
+## 维护模式
 
 如果你安装了 Route facade，可以使用 `down` 命令将应用程序置于维护模式。默认情况下，Goravel 使用 `file` 维护驱动，并将维护元数据存储在 `framework/maintenance.json` 存储路径中：
 
 ```shell
-./artisan down
+go run . artisan down
 ```
 
 你可以为维护响应提供自定义原因和 HTTP 状态码：
 
 ```shell
-./artisan down --reason="正在升级数据库" --status=503
+go run . artisan down --reason="正在升级数据库" --status=503
 ```
 
 `down` 命令还支持在维护模式下将用户重定向到某个路径或渲染一个视图：
 
 ```shell
-./artisan down --redirect=/maintenance
-./artisan down --render=errors/503
+go run . artisan down --redirect=/maintenance
+go run . artisan down --render=errors/503
 ```
 
 使用 `--render` 时，视图必须已经存在。如果提供了 `--redirect` 或 `--render`，则不会使用 `--reason` 的响应正文。
@@ -97,7 +124,7 @@ facades.Config().Add("path.with.dot", map[string]any{"case3": "value3"})
 你可以通过设置密钥来允许临时访问应用程序。用户可以通过在访问应用程序时携带匹配的 `secret` 查询参数来绕过维护模式：
 
 ```shell
-./artisan down --secret=let-me-in
+go run . artisan down --secret=let-me-in
 ```
 
 ```text
@@ -107,7 +134,7 @@ https://example.com?secret=let-me-in
 你还可以让 Goravel 为你生成一个随机密钥：
 
 ```shell
-./artisan down --with-secret
+go run . artisan down --with-secret
 ```
 
 维护驱动和缓存存储可以在 `config/app.go` 中配置。默认配置读取 `APP_MAINTENANCE_DRIVER` 和 `APP_MAINTENANCE_STORE` 环境变量：
@@ -131,10 +158,10 @@ APP_MAINTENANCE_STORE=redis
 要将应用程序退出维护模式，请运行 `up` 命令：
 
 ```shell
-./artisan up
+go run . artisan up
 ```
 
-### 禁用 Runners
+## 禁用 Runners
 
 当应用程序通过 `app.Start()` 启动时，Goravel 会自动运行由服务提供者注册的自动运行 [runners](../architecture-concepts/service-providers.md#runners)，例如 HTTP 服务器、gRPC 服务器、队列工作器、调度器和遥测。你可以通过设置 `config/app.go` 中的 `app.disabled_runners` 选项，在主进程中选择性地跳过特定的 runner。框架会集中评估此列表，因此相同的选项适用于任何当前或未来的 runner。
 

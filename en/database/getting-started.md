@@ -13,7 +13,7 @@ Almost all applications need to interact with databases, so Goravel provides a v
 
 ## Configuration
 
-The database configuration file is `config/database.go`. You can configure all database connections in this file and specify the default database connection. Most of the configuration in this file is based on the project's environment variables.
+The database configuration file is `config/database.go`. You can configure all database connections in this file and specify the default database connection. Most of the configuration in this file is based on the project's environment variables. This section covers the connection pool, the prepared statement cache and read-write splitting.
 
 ### Connection Pool
 
@@ -25,6 +25,33 @@ You can configure the database connection pool in the configuration file to impr
 | pool.max_open_conns    | Maximum connections          |
 | pool.conn_max_idletime | Connection maximum idle time |
 | pool.conn_max_lifetime | Connection maximum lifetime  |
+
+### Prepared Statements
+
+Goravel can cache prepared statements for the ORM, its query builder and schema operations. The cache is off by default. Turn it on when the same SQL text runs many times and the driver or proxy supports prepared statements across queries.
+
+```go
+"prepare_stmt": map[string]any{
+  // Caches prepared statements per connection.
+  "enabled": config.Env("DB_PREPARE_STMT", false),
+  // Maximum statements kept per connection.
+  "max_size": config.Env("DB_PREPARE_STMT_MAX_SIZE", 1000),
+  // Time a cached statement is kept, in seconds.
+  "ttl": config.Env("DB_PREPARE_STMT_TTL", 3600),
+},
+```
+
+| Configuration Key     | Description                              | Default | Unit    |
+| --------------------- | ---------------------------------------- | ------- | ------- |
+| prepare_stmt.enabled  | Cache prepared statements per connection | false   | -       |
+| prepare_stmt.max_size | Maximum statements cached per connection | 1000    | count   |
+| prepare_stmt.ttl      | Time a cached statement is kept          | 3600    | seconds |
+
+`max_size` and `ttl` apply only when `enabled` is `true`. A change takes effect after the application restarts.
+
+The cache applies to `facades.Orm()` and `facades.Schema()`. `facades.DB()` runs through SQLx on the raw pool and does not use it.
+
+Keep the cache off when the driver or a proxy, such as PgBouncer in transaction pooling mode, does not support prepared statements across queries. After a migration changes a table, PostgreSQL can fail with `cached plan must not change result type` until the statement expires or the application restarts.
 
 ### Read-Write Splitting
 
@@ -163,15 +190,15 @@ Goravel provides several Artisan commands to help you understand the structure o
 You can use the `db:show` command to view all tables in the database.
 
 ```bash
-./artisan db:show
-./artisan db:show --database=postgres
+go run . artisan db:show
+go run . artisan db:show --database=postgres
 ```
 
 You can also use the `db:table` command to view the structure of a specific table.
 
 ```bash
-./artisan db:table
-./artisan db:table --database=postgres
+go run . artisan db:table
+go run . artisan db:table --database=postgres
 ```
 
 ### Table Overview
@@ -179,6 +206,6 @@ You can also use the `db:table` command to view the structure of a specific tabl
 If you want to get an overview of a single table in the database, you can execute the `db:table` Artisan command. This command provides an overview of a database table, including its columns, types, attributes, keys, and indexes:
 
 ```bash
-./artisan db:table users
-./artisan db:table users --database=postgres
+go run . artisan db:table users
+go run . artisan db:table users --database=postgres
 ```

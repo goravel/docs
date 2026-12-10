@@ -8,7 +8,7 @@ Goravel 沿用了 Laravel 的结构，因此概念、门面以及大部分方法
 
 | 功能 | <Brand laravel /> Laravel | <Brand goravel /> Goravel |
 | --- | --- | --- |
-| [Artisan 命令行](../digging-deeper/artisan-console.md) | `php artisan key:generate` | `./artisan key:generate` |
+| [Artisan 命令行](../digging-deeper/artisan-console.md) | `php artisan key:generate` | `go run . artisan key:generate` |
 | [用户认证](../security/authentication.md) | `Auth::login($user)` | `facades.Auth(ctx).Login(&user)` |
 | [用户授权](../security/authorization.md) | `Gate::allows('update-post', $post)` | `facades.Gate().Allows("update-post", map[string]any{"post": post})` |
 | [缓存](../digging-deeper/cache.md) | `Cache::put('key', 'value', 60)` | `facades.Cache().Put("key", "value", time.Minute)` |
@@ -24,7 +24,7 @@ Goravel 沿用了 Laravel 的结构，因此概念、门面以及大部分方法
 | [本地化](../digging-deeper/localization.md) | `__('messages.welcome')` | `facades.Lang(ctx).Get("messages.welcome")` |
 | [日志](../the-basics/logging.md) | `Log::info('message')` | `facades.Log().Info("message")` |
 | [邮件](../digging-deeper/mail.md) | `Mail::to('user@example.com')->send(new OrderShipped())` | `facades.Mail().To([]string{"user@example.com"}).Send()` |
-| [数据库迁移](../database/migrations.md) | `php artisan migrate` | `./artisan migrate` |
+| [数据库迁移](../database/migrations.md) | `php artisan migrate` | `go run . artisan migrate` |
 | [Mock](../testing/mock.md) | `Cache::shouldReceive('get')` | `mock.Factory().Cache()` |
 | [ORM](../orm/getting-started.md) | `User::find(1)` | `facades.Orm().Query().Find(&user, 1)` |
 | [扩展包开发](../digging-deeper/package-development.md) | `$this->loadViewsFrom($path, 'courier')` | `facades.View().LoadViewsFrom("/path/to/package/views")` |
@@ -38,8 +38,10 @@ Goravel 沿用了 Laravel 的结构，因此概念、门面以及大部分方法
 | [测试](../testing/getting-started.md) | `$this->get('/tasks')` | `s.Http(s.T()).Get("/tasks")` |
 | [表单验证](../the-basics/validation.md) | `$request->validate([...])` | `ctx.Request().ValidateRequest(&storePost)` |
 | [视图](../the-basics/views.md) | `view('welcome')` | `ctx.Response().View().Make("welcome.tmpl")` |
+| [Vite](../the-basics/vite.md) | `@vite('resources/js/app.js')` | `&#123;&#123; vite "resources/js/app.js" &#125;&#125;` |
+| [Inertia](../the-basics/vite.md#inertia) | `return Inertia::render('Welcome')` | `facades.Inertia().Render(ctx, "Welcome", nil)` |
 | [Grpc](../the-basics/grpc.md) | <Brand laravel no /> 未内置 | `facades.Grpc().Connect("user")` |
 | [Telemetry](../digging-deeper/telemetry.md) | <Brand laravel no /> 未内置 | `facades.Telemetry().Tracer("app").Start(ctx, "order.process")` |
-| 通知 | `$user->notify(new InvoicePaid())` | <Brand goravel no /> 暂未支持 |
-| 广播 | `broadcast(new OrderShipped($order))` | <Brand goravel no /> 暂未支持 |
+| [通知](../digging-deeper/notifications.md) | `Notification::send($user, new OrderShipped())` | `facades.Notification().Send(user, &notifications.OrderShipped{})` |
+| [广播](../digging-deeper/broadcasting.md) | `Broadcast::channel('channel', ...)` | `facades.Broadcast().Channel("channel", ...)` |
 | Livewire | `<livewire:counter />` | <Brand goravel no /> 暂未支持 |

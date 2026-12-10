@@ -26,6 +26,12 @@ err := facades.Queue().Job(&jobs.Test{}, []queue.Arg{
 
 The queue configuration file is stored in `config/queue.go`, and different queue drivers can be set in the configuration file.
 
+Pick the driver by where the work should run:
+
+- `sync` executes the job inline in the current process, which suits tests and local runs.
+- `database` keeps jobs in the SQL database the application already runs, with no extra service.
+- The [Redis package](https://github.com/goravel/redis) is for throughput, when job volume outgrows the database table.
+
 ### Sync Driver
 
 The sync driver is the default driver, it will not push tasks to the queue, but execute directly in the current process.
@@ -49,6 +55,8 @@ After implementing the custom driver, you can add the configuration to `config/q
     "driver": "custom",
     "connection": "default",
     "queue": "default",
+    "concurrent": 5,
+    "retry_after": 60,
     "via": func() (queue.Driver, error) {
         return redisfacades.Queue("redis") // The redis value is the key of connections
     },
@@ -96,8 +104,8 @@ When `Receive` is available, the worker runs a blocking batch loop with a 5-seco
 By default, all of the jobs for your application are stored in the `app/jobs` directory. If the `app/Jobs` directory doesn't exist, it will be created when you run the `make:job` Artisan command:
 
 ```shell
-./artisan make:job ProcessPodcast
-./artisan make:job user/ProcessPodcast
+go run . artisan make:job ProcessPodcast
+go run . artisan make:job user/ProcessPodcast
 ```
 
 ### Register Jobs
@@ -136,14 +144,69 @@ func (r *ProcessPodcast) Handle(args ...any) error {
 
 #### Job Retry
 
-Job classes support an optional `ShouldRetry(err error, attempt int) (retryable bool, delay time.Duration)` method, which is used to control job retry.
+Job classes support an optional `ShouldRetry(err error, attempt, maxTries int) (retryable bool, delay time.Duration)` method, which is used to control job retry. When a job implementing it fails, the queue worker **releases** the job back to the queue instead of immediately retrying it in-memory. The attempt count is persisted with the reservation, so retries survive worker restarts, respect the release delay, and can be picked up by any worker.
+
+- `retryable = true` — the job is released back to the queue and runs again after `delay`, with its attempt count preserved.
+- `retryable = false` — the job is marked as failed and recorded in the `failed_jobs` table.
+- `maxTries` — the queue worker's configured `Tries` (`queue.Args.Tries` for `Worker(args)`, or `1` for the no-argument `Worker()`). Jobs without their own retry policy fall back to it; jobs with their own policy typically ignore it.
 
 ```go
 // ShouldRetry determines if the job should be retried based on the error.
-func (r *ProcessPodcast) ShouldRetry(err error, attempt int) (retryable bool, delay time.Duration) {
+func (r *ProcessPodcast) ShouldRetry(err error, attempt, maxTries int) (retryable bool, delay time.Duration) {
   return true, 10 * time.Second
 }
 ```
+
+For example, the following job fails on its first two attempts and succeeds on the third. It ignores `maxTries` because it declares its own retry policy:
+
+```go
+// ShouldRetry retries while the attempt count is within the failure window,
+// then gives up and lets the job land in failed_jobs.
+func (r *TestRetryable) ShouldRetry(err error, attempt, maxTries int) (bool, time.Duration) {
+  if attempt <= 2 {
+    return true, 100 * time.Millisecond
+  }
+
+  return false, 0
+}
+```
+
+#### Unique Jobs
+
+A job that implements `queue.JobWithUnique` is not pushed again while another copy with the same unique ID is pending or running:
+
+```go
+package jobs
+
+import (
+  "fmt"
+  "time"
+)
+
+type SyncInvoice struct{}
+
+func (r *SyncInvoice) Signature() string { return "sync_invoice" }
+
+func (r *SyncInvoice) Handle(args ...any) error { return nil }
+
+// UniqueID receives the values the job is dispatched with, as Handle does.
+func (r *SyncInvoice) UniqueID(args ...any) string {
+  return fmt.Sprint(args[0])
+}
+
+// UniqueFor bounds how long the lock is held at most.
+func (r *SyncInvoice) UniqueFor() time.Duration { return time.Hour }
+```
+
+```go
+// The second dispatch is skipped while the first one is pending or running.
+facades.Queue().Job(&jobs.SyncInvoice{}, []queue.Arg{{Type: "int", Value: 42}}).Dispatch()
+facades.Queue().Job(&jobs.SyncInvoice{}, []queue.Arg{{Type: "int", Value: 42}}).Dispatch()
+```
+
+`Dispatch` takes a cache lock and returns `nil` when the lock is already held. The lock is released when the job succeeds or fails for good, not while it waits for a retry. An empty unique ID makes the job unique by its signature alone.
+
+Uniqueness needs a cache store shared by the dispatcher and the workers, such as Redis or the database. With a store local to each process, such as `memory`, every process takes its own lock. `DispatchSync` does not check uniqueness.
 
 ## Start Queue Server
 
@@ -163,6 +226,76 @@ func Boot() contractsfoundation.Application {
 ```
 
 You can check [the default queue runner](https://github.com/goravel/framework/blob/master/queue/runners.go) for reference.
+
+::: tip
+A container that runs only the worker can turn the other runners off. Set `app.disabled_runners` in `config/app.go`, for example to `[]string{"goravel:http", "goravel:grpc", "goravel:schedule", "goravel:telemetry"}`; see [Disabled Runners](../getting-started/configuration.md#disabled-runners).
+:::
+
+### Multiple Queues
+
+A worker's `Queue` option is a comma-separated priority list. The worker reserves jobs from left to right:
+
+```go
+if err := facades.Queue().Worker(queue.Args{
+  Connection: "database",
+  Queue:      "high,default",
+  Concurrent: 5,
+  Tries:      3,
+}).Run(); err != nil {
+  panic(err)
+}
+```
+
+This worker drains `high` before `default`, and records a failed job under the queue it came from. Dispatching with `OnQueue` still targets one queue. The first queue in the list remains the connection's default dispatch target.
+
+### Push-Based Consumers
+
+A platform that pushes messages to the application, such as AWS Lambda with an SQS event source mapping or a Pub/Sub push subscription, can run one reserved job with `Worker.Process`:
+
+```go
+worker := facades.Queue().Worker(queue.Args{Connection: "sqs", Queue: "jobs", Tries: 3})
+released, err := worker.Process(ctx, reservedJob)
+```
+
+`Process` applies the same retry, chain, failed-job and delete semantics as `Run`. It returns `released = true` when the job did not finish and must stay in the queue. The integration package builds the `ReservedJob`; application code normally uses the worker loop.
+
+## Worker And Connection Options
+
+Two connection options decide how a worker recovers a job whose worker died, and how long a blocking receive waits. Both sit on the connection under `connections` in `config/queue.go`.
+
+### Retry After A Crash
+
+The `retry_after` option (default `60`, in seconds) is available on every connection and controls the crashed-worker reservation-expiry window. If a worker crashes while holding a job, its reservation expires after `retry_after` seconds and the job is recovered by other workers. It must exceed the maximum job runtime to avoid double-processing long-running jobs:
+
+```go
+"database": map[string]any{
+    "driver":     "database",
+    "connection": "sqlite",
+    "queue":      "default",
+    "concurrent": 5,
+    // Reservation expiry for crashed workers; must exceed the maximum job runtime
+    "retry_after": 60,
+},
+```
+
+Custom drivers (including the Redis driver) read this option from each connection's config.
+
+### Receive Timeout
+
+The `timeout` option (default `5`, in seconds) bounds each blocking receive call on a batch-receive driver. Raise it when a batch driver waits longer than five seconds for a message:
+
+```go
+"redis": map[string]any{
+    "driver":     "redis",
+    "connection": "default",
+    "queue":      "default",
+    "concurrent": 1,
+    // Seconds a single blocking receive may wait; defaults to 5.
+    "timeout":    10,
+},
+```
+
+An integer, a numeric string, a `json.Number` or a duration string such as `"10s"` is accepted. A missing or invalid value falls back to 5 seconds.
 
 ## Dispatching Jobs
 
@@ -274,7 +407,7 @@ err := facades.Queue().Job(&jobs.Test{}, []queue.Arg{}).OnConnection("sync").OnQ
 You can use the `queue:failed` command to view failed jobs, this command will get the failed jobs from the `failed_jobs` table in the database:
 
 ```shell
-./artisan queue:failed
+go run . artisan queue:failed
 ```
 
 ## Retrying Failed Jobs
@@ -283,23 +416,51 @@ If a job fails during processing, you can use the `queue:retry` command to retry
 
 ```shell
 # Retry a single job
-./artisan queue:retry 4427387e-c75a-4295-afb3-2f3d0e410494
+go run . artisan queue:retry 4427387e-c75a-4295-afb3-2f3d0e410494
 
 # Retry multiple jobs
-./artisan queue:retry 4427387e-c75a-4295-afb3-2f3d0e410494 eafdd963-a8b7-4aca-9421-b376ed9f4382
+go run . artisan queue:retry 4427387e-c75a-4295-afb3-2f3d0e410494 eafdd963-a8b7-4aca-9421-b376ed9f4382
 
 # Retry failed jobs for a specific connection
-./artisan queue:retry --connection=redis
+go run . artisan queue:retry --connection=redis
 
 # Retry failed jobs for a specific queue
-./artisan queue:retry --queue=processing
+go run . artisan queue:retry --queue=processing
 
 # Retry failed jobs for a specific connection and queue
-./artisan queue:retry --connection=redis --queue=processing
+go run . artisan queue:retry --connection=redis --queue=processing
 
 # Retry all failed jobs
-./artisan queue:retry all
+go run . artisan queue:retry all
 ```
+
+## Testing
+
+Use the Queue fake to record dispatched jobs instead of pushing them:
+
+```go
+func (s *ExampleTestSuite) TestInvoicePaidQueuesSync() {
+  fake := facades.Queue().Fake()
+  s.T().Cleanup(fake.Reset)
+
+  err := facades.Queue().Job(&jobs.SyncInvoice{}, []queue.Arg{
+    {Type: "int", Value: 42},
+  }).Dispatch()
+  s.NoError(err)
+
+  s.True(fake.AssertPushed(&jobs.SyncInvoice{}))
+  s.True(fake.AssertPushedOn("invoices", &jobs.SyncInvoice{}, func(p queue.Pushed) bool {
+    return p.Args()[0].Value == 42
+  }))
+  s.True(fake.AssertPushedTimes(&jobs.SyncInvoice{}, 1))
+}
+```
+
+`AssertPushed`, `AssertPushedOn`, `AssertPushedTimes` and `AssertNothingPushed` inspect the pushed jobs. `Pushed()` returns the records, and each `Pushed` exposes the connection, queue, delay, arguments and chain. Only the first job of a chain is checked; use `HasChain` to assert the jobs after it.
+
+`DispatchSync` is not faked: it runs the job immediately, so use the real side effect or a separate assertion.
+
+A fake records each job instead of pushing it, and `t.Cleanup(fake.Reset)` restores the real queue when the test ends.
 
 ## `queue.Arg.Type` Supported Types
 

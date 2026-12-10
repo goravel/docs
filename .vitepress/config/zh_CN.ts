@@ -162,6 +162,9 @@ function sidebarPrologue(): DefaultTheme.SidebarItem[] {
 }
 function sidebarUpgrade(): DefaultTheme.SidebarItem[] {
   return [{
+    text: "从 v1.18 升级到 v1.19",
+    link: 'v1.19'
+  }, {
     text: "从 v1.17 升级到 v1.18",
     link: 'v1.18'
   }, {
@@ -207,6 +210,9 @@ function sidebarBasic(): DefaultTheme.SidebarItem[] {
     text: "视图",
     link: 'views'
   }, {
+    text: "资源打包",
+    link: 'vite'
+  }, {
     text: 'Grpc',
     link: 'grpc'
   }, {
@@ -231,11 +237,17 @@ function sidebarAdvanced(): DefaultTheme.SidebarItem[] {
     text: "事件",
     link: 'event'
   }, {
+    text: "广播",
+    link: 'broadcasting'
+  }, {
     text: "文件存储",
     link: 'filesystem'
   }, {
     text: "邮件",
     link: 'mail'
+  }, {
+    text: "通知",
+    link: 'notifications'
   }, {
     text: "队列",
     link: 'queues'

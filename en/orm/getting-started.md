@@ -20,8 +20,8 @@ For example, the model name is `UserOrder`, and the table name is `user_orders`.
 Use the `make:model` command to create a model:
 
 ```shell
-./artisan make:model User
-./artisan make:model user/User
+go run . artisan make:model User
+go run . artisan make:model user/User
 ```
 
 Created model file is located in `app/models/user.go` file, the content is as follows:
@@ -95,10 +95,10 @@ func (r *UserData) Scan(value any) (err error) {
 #### Create Model based on data table
 
 ```shell
-./artisan make:model --table=users User
+go run . artisan make:model --table=users User
 
 # If the Model already exists, you can use the -f option to force overwrite
-./artisan make:model --table=users -f User
+go run . artisan make:model --table=users -f User
 ```
 
 If the data table has a field type that the framework cannot recognize, you can call the `facades.Schema().Extend()` method to extend the field type in the `bootstrap/app.go::WithCallback` function:
@@ -260,9 +260,12 @@ facades.Orm().Query().WithoutGlobalScopes("name").Get(&users)
 | Context                     | [Inject Context](#inject-context)                                             |
 | Count                       | [Count](#count)                                                               |
 | Create                      | [Create](#create)                                                             |
+| CrossJoin                   | [Join](#join)                                                                 |
 | Cursor                      | [Cursor](#cursor)                                                             |
 | Delete                      | [Delete](#delete)                                                             |
+| Decrement                   | [Increment / Decrement](#increment-decrement)                                |
 | Distinct                    | [Filter Repetition](#filter-repetition)                                       |
+| DoesntExist                 | [Exists](#exists)                                                             |
 | Driver                      | [Get Driver](#get-driver)                                                     |
 | Exec                        | [Execute native update SQL](#execute-native-update-sql)                       |
 | Exists                      | [Exists](#exists)                                                             |
@@ -278,6 +281,8 @@ facades.Orm().Query().WithoutGlobalScopes("name").Get(&users)
 | Group                       | [Group](#group-by-having)                                                    |
 | Having                      | [Having](#group-by-having)                                                    |
 | Join                        | [Join](#join)                                                                 |
+| Latest                      | [Order](#order)                                                               |
+| LeftJoin                    | [Join](#join)                                                                 |
 | Limit                       | [Limit](#limit)                                                               |
 | LockForUpdate               | [Pessimistic Locking](#pessimistic-locking)                                   |
 | Max                         | [Max](#aggregates)                                                               |
@@ -287,6 +292,7 @@ facades.Orm().Query().WithoutGlobalScopes("name").Get(&users)
 | Order                       | [Order](#order)                                                               |
 | OrderBy                     | [Order](#order)                                                               |
 | OrderByDesc                 | [Order](#order)                                                               |
+| Increment                   | [Increment / Decrement](#increment-decrement)                                |
 | InRandomOrder               | [Order](#order)                                                               |
 | OrWhere                     | [OrWhere](#where)                                                             |
 | OrWhereNotIn                | [OrWhereNotIn](#where)                                                        |
@@ -301,6 +307,7 @@ facades.Orm().Query().WithoutGlobalScopes("name").Get(&users)
 | Pluck                       | [Query single column](#query-single-column)                                   |
 | Raw                         | [Execute native SQL](#execute-native-sql)                                     |
 | Restore                     | [Restore](#restore)                                                           |
+| RightJoin                   | [Join](#join)                                                                 |
 | Rollback                    | [Rollback transaction](#transaction)                                          |
 | Save                        | [Update an existing model](#update-an-existing-model)                           |
 | SaveQuietly                 | [Saving a single model without events](#saving-a-single-model-without-events) |
@@ -314,6 +321,8 @@ facades.Orm().Query().WithoutGlobalScopes("name").Get(&users)
 | ToRawSql                    | [Get SQL](#get-sql)                                                           |
 | Update                      | [Update columns](#update-columns)                             |
 | UpdateOrCreate              | [Update or create](#update-or-create)                                         |
+| Value                       | [Query single column](#query-single-column)                                   |
+| When                        | [When](#when)                                                                 |
 | Where                       | [Where](#where)                                                               |
 | WhereAll                    | [WhereAll](#where)                                                        |
 | WhereAny                    | [WhereAny](#where)                                                        |
@@ -328,6 +337,7 @@ facades.Orm().Query().WithoutGlobalScopes("name").Get(&users)
 | WhereJsonDoesntContain      | [WhereJsonDoesntContain](#where)                                              |
 | WhereJsonDoesntContainKey   | [WhereJsonDoesntContainKey](#where)                                           |
 | WhereJsonLength             | [WhereJsonLength](#where)                                                     |
+| WithCount                   | [Counting Related Records](relationships.md#counting-related-records)         |
 | WithoutEvents               | [Muting events](#muting-events)                                               |
 | WithTrashed                 | [Query soft delete data](#query-soft-delete-data)                             |
 
@@ -475,6 +485,25 @@ err := facades.Orm().Query().FirstOrFail(&user)
 // if errors.Is(err, errors.OrmRecordNotFound) {}
 ```
 
+### When
+
+`When` applies a callback only when its condition is true. The optional third argument runs when the condition is false:
+
+```go
+var users []models.User
+facades.Orm().Query().Model(&models.User{}).When(minAge > 0, func(query orm.Query) orm.Query {
+  return query.Where("age >= ?", minAge)
+}).Get(&users)
+
+facades.Orm().Query().Model(&models.User{}).When(filter.Name != "", func(query orm.Query) orm.Query {
+  return query.WhereLike("name", "%"+filter.Name+"%")
+}, func(query orm.Query) orm.Query {
+  return query.OrderByDesc("id")
+}).Get(&users)
+```
+
+Without the false callback, a false condition leaves the query unchanged.
+
 ### Where
 
 ```go
@@ -535,6 +564,18 @@ facades.Orm().Query().OrWhereJsonLength('options->languages', 1).First(&user)
 facades.Orm().Query().OrWhereJsonLength('options->languages > ?', 1).First(&user)
 ```
 
+#### Column Groups
+
+`WhereAll`, `WhereAny` and `WhereNone` apply one comparison to several columns:
+
+```go
+var users []models.User
+facades.Orm().Query().Model(&models.User{}).WhereAll([]string{"name", "email"}, "=", "goravel").Get(&users)
+// SELECT * FROM `users` WHERE `name` = 'goravel' AND `email` = 'goravel';
+```
+
+`WhereAny` joins the columns with `OR`. `WhereNone` negates each comparison. The examples are in the [Where](#where) section above.
+
 ### Limit
 
 ```go
@@ -566,6 +607,12 @@ facades.Orm().Query().Where("name", "tom").OrderByDesc("sort").Get(&users)
 
 facades.Orm().Query().Where("name", "tom").InRandomOrder().Get(&users)
 // SELECT * FROM `users` WHERE name = 'tom' ORDER BY RAND();
+
+facades.Orm().Query().Model(&models.User{}).Latest().Get(&users)
+// SELECT * FROM `users` ORDER BY `created_at` DESC;
+
+facades.Orm().Query().Model(&models.User{}).Latest("updated_at").Get(&users)
+// SELECT * FROM `users` ORDER BY `updated_at` DESC;
 ```
 
 ### Paginate
@@ -584,6 +631,14 @@ facades.Orm().Query().Paginate(1, 10, &users, &total)
 var ages []int64
 facades.Orm().Query().Model(&models.User{}).Pluck("age", &ages)
 // SELECT `age` FROM `users`;
+```
+
+`Value` returns the first column value of the first matching row:
+
+```go
+var name string
+err := facades.Orm().Query().Model(&models.User{}).Where("id", 1).Value("name", &name)
+// SELECT `name` FROM `users` WHERE `id` = 1 LIMIT 1;
 ```
 
 ### Specify Table Query
@@ -662,6 +717,23 @@ type Result struct {
 var result Result
 facades.Orm().Query().Model(&models.User{}).Select("users.name", "emails.email").Join("left join emails on emails.user_id = users.id").Scan(&result)
 // SELECT users.name, emails.email FROM `users` LEFT JOIN emails ON emails.user_id = users.id;
+```
+
+`LeftJoin`, `RightJoin` and `CrossJoin` add the keyword for you, so the argument starts with the table and condition:
+
+```go
+facades.Orm().Query().Model(&models.User{}).
+  Select("users.name", "posts.title").
+  LeftJoin("posts ON posts.user_id = users.id").
+  Scan(&result)
+
+facades.Orm().Query().Model(&models.User{}).
+  RightJoin("posts ON posts.user_id = users.id").
+  Scan(&result)
+
+facades.Orm().Query().Model(&models.User{}).
+  CrossJoin("roles").
+  Scan(&result)
 ```
 
 ### Create
@@ -773,6 +845,20 @@ facades.Orm().Query().UpdateOrCreate(&user, models.User{Name: "name"}, models.Us
 // INSERT INTO `users` (`created_at`,`updated_at`,`deleted_at`,`name`,`avatar`) VALUES ('2023-03-11 10:11:08.869','2023-03-11 10:11:08.869',NULL,'name','avatar');
 // UPDATE `users` SET `name`='name',avatar`='avatar',`updated_at`='2023-03-11 10:11:08.881' WHERE users`.`deleted_at` IS NULL AND `id` = 1;
 ```
+
+### Increment / Decrement
+
+`Increment` and `Decrement` change a numeric column in one query. The second argument is the amount, default `1`:
+
+```go
+err := facades.Orm().Query().Model(&models.User{}).Where("id", 1).Increment("votes")
+// UPDATE `users` SET `votes`=votes + 1,`updated_at`='...' WHERE `id` = 1;
+
+err := facades.Orm().Query().Model(&models.User{}).Where("id", 1).Increment("votes", 3)
+err := facades.Orm().Query().Model(&models.User{}).Where("id", 1).Decrement("votes", 2)
+```
+
+When the query has a model with a primary key, the column and `updated_at` are also updated in memory. JSON path columns such as `data->votes` are not supported.
 
 ### Delete
 
@@ -888,6 +974,12 @@ num := res.RowsAffected
 
 ```go
 exists, err := facades.Orm().Query().Model(&models.User{}).Where("name", "tom").Exists()
+```
+
+`DoesntExist` returns true when no row matches:
+
+```go
+empty, err := facades.Orm().Query().Model(&models.User{}).Where("name", "tom").DoesntExist()
 ```
 
 ### Restore
@@ -1074,8 +1166,8 @@ Just register the events you need. Model events are not dispatched when doing ba
 If you are listening to many events on a given model, you may use observers to group all of your listeners into a single class. Observer classes have method names that reflect the model events you wish to listen for. Each of these methods receives the affected model as their only argument. The `make:observer` Artisan command is the easiest way to create a new observer class:
 
 ```shell
-./artisan make:observer UserObserver
-./artisan make:observer user/UserObserver
+go run . artisan make:observer UserObserver
+go run . artisan make:observer user/UserObserver
 ```
 
 This command will place the new observer in your `app/observers` directory. If this directory does not exist, Artisan will create it for you. Your fresh observer will look like the following:

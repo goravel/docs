@@ -54,21 +54,26 @@ value := facades.Cache().Get("goravel", func() any {
 })
 ```
 
+### Storing Items In The Cache
+
+`Put` stores an item in the cache for a given duration:
+
+```go
+err := facades.Cache().Put("goravel", "value", 5*time.Second)
+```
+
+If the expiration time of the cache is set to `0`, the cache will be valid forever:
+
+```go
+err := facades.Cache().Put("goravel", "value", 0)
+```
+
 ### Checking For Item Existence
+
+`Has` reports whether a key exists in the store, without reading its value:
 
 ```go
 bool := facades.Cache().Has("goravel")
-```
-
-### Incrementing / Decrementing Values
-
-The `Increment` and `Decrement` methods may be used to adjust the value of integer items in the cache. Both methods accept an optional second argument indicating the amount by which to increment or decrement the item's value:
-
-```go
-facades.Cache().Increment("key")
-facades.Cache().Increment("key", amount)
-facades.Cache().Decrement("key")
-facades.Cache().Decrement("key", amount)
 ```
 
 ### Retrieve & Store
@@ -93,20 +98,10 @@ value, err := facades.Cache().RememberForever("goravel", func() (any, error) {
 
 ### Retrieve & Delete
 
+`Pull` returns the item and removes it from the store in the same call:
+
 ```go
 value := facades.Cache().Pull("goravel", "default")
-```
-
-### Storing Items In The Cache
-
-```go
-err := facades.Cache().Put("goravel", "value", 5*time.Second)
-```
-
-If the expiration time of the cache is set to `0`, the cache will be valid forever:
-
-```go
-err := facades.Cache().Put("goravel", "value", 0)
 ```
 
 ### Store If Not Present
@@ -136,6 +131,50 @@ You can use the `Flush` method to clear all caches:
 ```go
 bool := facades.Cache().Flush()
 ```
+
+### Incrementing / Decrementing Values {#incrementing--decrementing-values}
+
+The `Increment` and `Decrement` methods may be used to adjust the value of integer items in the cache. Both methods accept an optional second argument indicating the amount by which to increment or decrement the item's value:
+
+```go
+facades.Cache().Increment("key")
+facades.Cache().Increment("key", amount)
+facades.Cache().Decrement("key")
+facades.Cache().Decrement("key", amount)
+```
+
+## Cache Tags
+
+A dashboard builds twenty report items in one request and caches each of them for ten minutes. The next import makes all twenty stale, while the sessions and settings stored beside them stay valid. Tags let those twenty items be removed as one group and leave the rest of the store alone.
+
+### Grouping Items Under Tags
+
+`Tags` returns a view of the store, and every item written or read through that view is recorded under those names:
+
+```go
+cache := facades.Cache().Tags("reports", "daily")
+
+err := cache.Put("summary", reports, 10*time.Minute)
+value := cache.Get("summary")
+
+// Removes every item stored under any of the tags.
+cache.Flush()
+```
+
+An item is reachable only through the same tags in the same order. `Tags("reports", "daily")` and `Tags("daily", "reports")` are different namespaces:
+
+```go
+facades.Cache().Tags("reports", "daily").Put("summary", reports, 10*time.Minute)
+
+// nil: stored under another tag order.
+facades.Cache().Tags("daily", "reports").Get("summary")
+```
+
+### Clearing A Tag
+
+`Flush()` on a tagged view removes every item stored under any one of its tags. `Tags()` with no names gives a namespace that `Flush()` does not touch.
+
+Tags work on the `memory` driver and the Redis driver. Other drivers must implement `Tags` before they can be used with it.
 
 ## Atomic Locks
 
@@ -207,42 +246,17 @@ Then include a `via` option to implement a `framework/contracts/cache/Driver` in
 
 ### Implement Custom Driver
 
-Implement the `framework/contracts/cache/Driver` interface, files can be stored in the `app/extensions` folder (modifiable).
+Implement `contracts/cache.Driver`; the file can live in `app/extensions`. The driver embeds `Repository` and adds the store-level operations:
 
 ```go
-// framework/contracts/cache/Driver
-package cache
-
-import "time"
-
+// framework/contracts/cache/cache.go
 type Driver interface {
-    // Add Driver an item in the cache if the key does not exist.
-    Add(key string, value any, t time.Duration) bool
-    Decrement(key string, value ...int) (int, error)
-    // Forever Driver an item in the cache indefinitely.
-    Forever(key string, value any) bool
-    // Forget Remove an item from the cache.
-    Forget(key string) bool
-    // Flush Remove all items from the cache.
-    Flush() bool
-    // Get Retrieve an item from the cache by key.
-    Get(key string, def ...any) any
-    GetBool(key string, def ...bool) bool
-    GetInt(key string, def ...int) int
-    GetInt64(key string, def ...int64) int64
-    GetString(key string, def ...string) string
-    // Has Check an item exists in the cache.
-    Has(key string) bool
-    Increment(key string, value ...int) (int, error)
+    Repository
+    Docker() (docker.CacheDriver, error)
     Lock(key string, t ...time.Duration) Lock
-    // Put Driver an item in the cache for a given time.
-    Put(key string, value any, t time.Duration) error
-    // Pull Retrieve an item from the cache and delete it.
-    Pull(key string, def ...any) any
-    // Remember Get an item from the cache, or execute the given Closure and store the result.
-    Remember(key string, ttl time.Duration, callback func() (any, error)) (any, error)
-    // RememberForever Get an item from the cache, or execute the given Closure and store the result forever.
-    RememberForever(key string, callback func() (any, error)) (any, error)
+    Tags(names ...string) Repository
     WithContext(ctx context.Context) Driver
 }
 ```
+
+`Repository` holds `Get`, `Put`, `Forget`, `Flush`, `Remember` and the other item operations. A driver that cannot support tags can return itself from `Tags`, but it has no tag isolation: `Flush()` on a tagged view clears the whole store. See the [contract](https://github.com/goravel/framework/blob/master/contracts/cache/cache.go) for the full method list.
