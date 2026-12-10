@@ -411,6 +411,8 @@ facades.Orm().Query().Model(&users).Association("Team").Replace(&userA, &userB, 
 
 ## Querying Relationship Existence
 
+These methods filter a list by the related records each row owns: keep the rows that have a match, or the rows that have none.
+
 The examples in this section use a `User` model that has many `Post` models, and a `Post` model that has many `Comment` models:
 
 ```go
@@ -441,7 +443,7 @@ type Comment struct {
 
 ### Filtering By Related Records
 
-You may use the `Has` method to retrieve the models that have at least one related record. The relation is the name of the field, as in `With`:
+You may use the `Has` method to retrieve the models that have at least one related record. The relation is the name of the field, as in `With`. It suits a list that must only show rows with a match, such as users who have posted or posts that have comments:
 
 ```go
 // app/http/controllers/user_controller.go
@@ -510,7 +512,7 @@ The global scopes of the related model and its soft deletes apply to the related
 
 ### Querying Relationship Absence
 
-You may use the `DoesntHave` and `WhereDoesntHave` methods to retrieve the models without related records:
+You may use the `DoesntHave` and `WhereDoesntHave` methods to retrieve the models without related records. This is the other half of the same list, such as users who never posted:
 
 ```go
 // Users without posts.
@@ -533,7 +535,7 @@ err := facades.Orm().Query().Model(&models.User{}).DoesntHave("Posts.Comments").
 
 ### Combining The Conditions With Or
 
-`OrHas`, `OrWhereHas`, `OrDoesntHave` and `OrWhereDoesntHave` join the condition with `OR`, like `OrWhere`:
+`OrHas`, `OrWhereHas`, `OrDoesntHave` and `OrWhereDoesntHave` join the condition with `OR`, like `OrWhere`. Use them when a row belongs in the filtered list for more than one reason:
 
 ```go
 // Users named Goravel, or with at least one post.

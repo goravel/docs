@@ -54,21 +54,26 @@ value := facades.Cache().Get("goravel", func() any {
 })
 ```
 
+### 在缓存中存储数据
+
+`Put` 把一项数据按给定的时长存入缓存：
+
+```go
+err := facades.Cache().Put("goravel", "value", 5 * time.Second)
+```
+
+如果缓存的过期时间设置为 0， 则缓存将永久有效：
+
+```go
+err := facades.Cache().Put("goravel", "value", 0)
+```
+
 ### 检查缓存项是否存在
+
+`Has` 判断键在存储中是否存在，不读取它的值：
 
 ```go
 bool := facades.Cache().Has("goravel")
-```
-
-### 递增 / 递减值
-
-`Increment` 和 `Decrement` 方法可用于调整缓存中整数项的值。 这两种方法都接受一个可选的第二个参数，指示增加或减少项目值的数量：
-
-```go
-facades.Cache().Increment("key")
-facades.Cache().Increment("key", amount)
-facades.Cache().Decrement("key")
-facades.Cache().Decrement("key", amount)
 ```
 
 ### 获取和存储
@@ -93,20 +98,10 @@ value, err := facades.Cache().RememberForever("goravel", func() (any, error) {
 
 ### 获取并删除
 
+`Pull` 在一次调用中返回数据并把该项从存储中删除：
+
 ```go
 value := facades.Cache().Pull("goravel", "default")
-```
-
-### 在缓存中存储数据
-
-```go
-err := facades.Cache().Put("goravel", "value", 5 * time.Second)
-```
-
-如果缓存的过期时间设置为 0， 则缓存将永久有效：
-
-```go
-err := facades.Cache().Put("goravel", "value", 0)
 ```
 
 ### 只存储没有的数据
@@ -137,9 +132,24 @@ bool := facades.Cache().Forget("goravel")
 bool := facades.Cache().Flush()
 ```
 
+### 递增 / 递减值 {#递增--递减值}
+
+`Increment` 和 `Decrement` 方法可用于调整缓存中整数项的值。 这两种方法都接受一个可选的第二个参数，指示增加或减少项目值的数量：
+
+```go
+facades.Cache().Increment("key")
+facades.Cache().Increment("key", amount)
+facades.Cache().Decrement("key")
+facades.Cache().Decrement("key", amount)
+```
+
 ## 缓存标签
 
-缓存标签可以把相关数据分组，并在不清空整个存储的情况下刷新该组：
+仪表盘在一个请求里构建二十条报表数据，并为每条缓存十分钟。下一次导入会让这二十条同时过期，而存放在旁边的会话和设置仍然有效。标签可以一次性删除这组数据，而不动存储中的其他内容。
+
+### 用标签分组缓存项
+
+`Tags` 返回存储的一个视图，通过它写入或读取的每一项都会记录在这些名称下：
 
 ```go
 cache := facades.Cache().Tags("reports", "daily")
@@ -159,6 +169,8 @@ facades.Cache().Tags("reports", "daily").Put("summary", reports, 10*time.Minute)
 // nil：数据存储在其他标签顺序下。
 facades.Cache().Tags("daily", "reports").Get("summary")
 ```
+
+### 清空一个标签
 
 对标签视图调用 `Flush()` 会删除其任一标签下存储的所有数据。不带名称的 `Tags()` 会得到一个 `Flush()` 不会触碰的命名空间。
 

@@ -190,15 +190,15 @@ Goravel 提供了几个 Artisan 命令来帮助你了解数据库的结构。
 可以使用 `db:show` 命令查看数据库中的所有表。
 
 ```bash
-./artisan db:show
-./artisan db:show --database=postgres
+go run . artisan db:show
+go run . artisan db:show --database=postgres
 ```
 
 也可以使用 `db:table` 命令查看指定表的结构。
 
 ```bash
-./artisan db:table
-./artisan db:table --database=postgres
+go run . artisan db:table
+go run . artisan db:table --database=postgres
 ```
 
 ### 表的摘要信息
@@ -206,6 +206,6 @@ Goravel 提供了几个 Artisan 命令来帮助你了解数据库的结构。
 如果你想获得数据库中单张表的概览，你可以执行 `db:table` Artisan命令。 这个命令提供了一个数据库表的概览，包括它的列、类型、属性、键和索引:
 
 ```bash
-./artisan db:table users
-./artisan db:table users --database=postgres
+go run . artisan db:table users
+go run . artisan db:table users --database=postgres
 ```

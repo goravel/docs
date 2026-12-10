@@ -300,6 +300,27 @@ err := facades.Storage().MakeDirectory(directory)
 err := facades.Storage().DeleteDirectory(directory)
 ```
 
+## 测试
+
+使用存储伪对象写入临时磁盘并检查文件，而不触碰真实磁盘：
+
+```go
+func (s *ExampleTestSuite) TestAvatarUpload() {
+  fake := facades.Storage().Fake()
+  s.T().Cleanup(func() { _ = fake.Reset() })
+
+  s.Http(s.T()).Post("/avatar", nil).AssertOk()
+
+  s.True(fake.AssertExists("avatars/ana.png"))
+  s.True(fake.AssertMissing("avatars/old.png"))
+  s.True(fake.AssertCount("avatars", 1))
+}
+```
+
+`Storage().Fake()` 会把默认磁盘替换为一个新的空临时目录；传入磁盘名称可以伪装其他磁盘。`AssertExists`、`AssertMissing`、`AssertCount` 和 `AssertDirectoryEmpty` 用于检查文件。`Reset` 会恢复磁盘并删除临时目录，因此测试不会看到另一个测试的文件。
+
+伪对象写入临时磁盘而不写真实磁盘，`t.Cleanup(func() { _ = fake.Reset() })` 在测试结束时恢复真实磁盘。
+
 ## 自定义文件系统
 
 在 `config/filesystems.go` 文件中设置自定义驱动：
@@ -344,24 +365,3 @@ type Driver interface {
 ::: warning
 由于注册自定义驱动时配置信息尚未加载完毕，所以在自定义驱动中，请使用 `facades.Config().Env()` 获取配置信息。
 :::
-
-## 测试
-
-使用存储伪对象写入临时磁盘并检查文件，而不触碰真实磁盘：
-
-```go
-func (s *ExampleTestSuite) TestAvatarUpload() {
-  fake := facades.Storage().Fake()
-  s.T().Cleanup(func() { _ = fake.Reset() })
-
-  s.Http(s.T()).Post("/avatar", nil).AssertOk()
-
-  s.True(fake.AssertExists("avatars/ana.png"))
-  s.True(fake.AssertMissing("avatars/old.png"))
-  s.True(fake.AssertCount("avatars", 1))
-}
-```
-
-`Storage().Fake()` 会把默认磁盘替换为一个新的空临时目录；传入磁盘名称可以伪装其他磁盘。`AssertExists`、`AssertMissing`、`AssertCount` 和 `AssertDirectoryEmpty` 用于检查文件。`Reset` 会恢复磁盘并删除临时目录，因此测试不会看到另一个测试的文件。
-
-伪对象写入临时磁盘而不写真实磁盘，`t.Cleanup(func() { _ = fake.Reset() })` 在测试结束时恢复真实磁盘。

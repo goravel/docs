@@ -42,6 +42,8 @@ The plugin asks the application for its build paths and for the entries your vie
 Load an entry, such as your application's CSS and JavaScript, with `{{ vite }}` in a view:
 
 ```html
+// resources/views/welcome.tmpl
+{{ define "welcome.tmpl" }}
 <!DOCTYPE html>
 <html lang="en">
   <head>
@@ -49,9 +51,10 @@ Load an entry, such as your application's CSS and JavaScript, with `{{ vite }}` 
     {{ vite "resources/css/app.css" "resources/js/app.js" }}
   </head>
   <body>
-    {{ template "content" . }}
+    <h1>Hello, {{ .name }}</h1>
   </body>
 </html>
+{{ end }}
 ```
 
 `{{ vite }}` renders the stylesheet, module preload and module script tags for every entry. A file passed to it must be an entry: a source file Vite can build, not a file inside `public`.
@@ -66,6 +69,15 @@ When the page uses React with `@vitejs/plugin-react`, add the refresh preamble o
 
 ```html
 {{ viteReactRefresh }}
+```
+
+## Aliases
+
+An entry or asset may use an alias. The plugin hands the framework every `resolve.alias` that points inside the project:
+
+```html
+{{ vite "@/app.js" }}                  <!-- resources/js/app.js -->
+{{ viteAsset "@/../images/logo.svg" }} <!-- resources/images/logo.svg -->
 ```
 
 ## Development And Production
@@ -123,15 +135,6 @@ go run . artisan vite:inputs
 
 For a build that cannot run the application, save the command output and pass it to the plugin's `discovered` option. The command also shows what the plugin will build.
 
-## Aliases
-
-An entry or asset may use an alias. The plugin hands the framework every `resolve.alias` that points inside the project:
-
-```html
-{{ vite "@/app.js" }}                  <!-- resources/js/app.js -->
-{{ viteAsset "@/../images/logo.svg" }} <!-- resources/images/logo.svg -->
-```
-
 ## Inlining Assets
 
 `facades.Vite().Content()` returns the content of a built asset, for inlining it into the page:
@@ -142,7 +145,11 @@ svg, err := facades.Vite().Content("resources/images/logo.svg")
 
 Content is always read from the build. It does not come from the dev server.
 
-## Asset Versioning
+## Serving Assets In Production
+
+A production build writes a new manifest with new file names, so each deploy produces new URLs. Two settings decide where those URLs point and how a cached page learns that they changed.
+
+### Avoiding Stale Asset URLs
 
 `ManifestHash()` returns a hash of the build manifest, or an empty string while the dev server runs or the manifest cannot be read. Use it to bust caches after a new build:
 
@@ -152,7 +159,7 @@ version := facades.Vite().ManifestHash()
 
 The value changes when the manifest changes, so a page that embeds it can be cached safely.
 
-## Asset URLs
+### Taking URLs From A CDN
 
 If your assets are served from a CDN, set `app.asset_url` in `config/app.go`:
 
@@ -164,7 +171,7 @@ The Vite functions prefix every built URL with it. Leave it empty to serve asset
 
 ## Inertia
 
-[Inertia.js](https://inertiajs.com) lets you build a single-page app with server-side routing. Goravel returns an Inertia response from a controller, and the client renders the matching page component without a separate API. The `goravel/inertia` package wires Inertia into Goravel's HTTP, session, validation and Vite flow.
+[Inertia.js](https://inertiajs.com) is for an application that wants its pages rendered on the client while routing, validation and sessions stay on the server. Goravel returns an Inertia response from a controller, and the client renders the matching page component without a separate API. The `goravel/inertia` package wires Inertia into Goravel's HTTP, session, validation and Vite flow.
 
 ### Installing Inertia
 
@@ -198,6 +205,19 @@ npm run dev
 ```shell
 go run .
 ```
+
+### Inertia Configuration
+
+`config/inertia.go` holds the package settings:
+
+| Key | Default | Description |
+| --- | --- | --- |
+| `root_view` | `resources/inertia/app.gohtml` | The root template. |
+| `version` | Vite manifest hash | Asset version for `X-Inertia-Version`; set it to force a reload after a backend-only deploy. |
+| `ssr` | `false` | Enable server-side rendering. |
+| `ssr_url` | `http://127.0.0.1:13714/render` | The SSR render endpoint. |
+| `ssr_timeout` | `5` | Seconds before SSR falls back to client rendering. |
+| `flash_keys` | `success,error,warning,info,message` | Session keys copied into `props.flash`. |
 
 ### Rendering Pages
 
@@ -320,21 +340,6 @@ npm run ssr
 ```
 
 Then run the Go server with `INERTIA_SSR=true`. `ssr_timeout` is the number of seconds before Goravel stops waiting for SSR and renders on the client.
-
-### Inertia Configuration
-
-`config/inertia.go` holds the package settings:
-
-| Key | Default | Description |
-| --- | --- | --- |
-| `root_view` | `resources/inertia/app.gohtml` | The root template. |
-| `version` | Vite manifest hash | Asset version for `X-Inertia-Version`; set it to force a reload after a backend-only deploy. |
-| `ssr` | `false` | Enable server-side rendering. |
-| `ssr_url` | `http://127.0.0.1:13714/render` | The SSR render endpoint. |
-| `ssr_timeout` | `5` | Seconds before SSR falls back to client rendering. |
-| `flash_keys` | `success,error,warning,info,message` | Session keys copied into `props.flash`. |
-
-`config/vite.go` holds the build directory, hot file and manifest; see [Configuration](#configuration).
 
 The full API is in [`contracts/inertia.go`](https://github.com/goravel/inertia/blob/master/contracts/inertia.go). For the client side, see the [Inertia.js docs](https://inertiajs.com).
 

@@ -8,7 +8,7 @@ Goravel 沿用了 Laravel 的结构，因此概念、门面以及大部分方法
 
 | 功能 | <Brand laravel /> Laravel | <Brand goravel /> Goravel |
 | --- | --- | --- |
-| [Artisan 命令行](../digging-deeper/artisan-console.md) | `php artisan key:generate` | `./artisan key:generate` |
+| [Artisan 命令行](../digging-deeper/artisan-console.md) | `php artisan key:generate` | `go run . artisan key:generate` |
 | [用户认证](../security/authentication.md) | `Auth::login($user)` | `facades.Auth(ctx).Login(&user)` |
 | [用户授权](../security/authorization.md) | `Gate::allows('update-post', $post)` | `facades.Gate().Allows("update-post", map[string]any{"post": post})` |
 | [缓存](../digging-deeper/cache.md) | `Cache::put('key', 'value', 60)` | `facades.Cache().Put("key", "value", time.Minute)` |
@@ -24,7 +24,7 @@ Goravel 沿用了 Laravel 的结构，因此概念、门面以及大部分方法
 | [本地化](../digging-deeper/localization.md) | `__('messages.welcome')` | `facades.Lang(ctx).Get("messages.welcome")` |
 | [日志](../the-basics/logging.md) | `Log::info('message')` | `facades.Log().Info("message")` |
 | [邮件](../digging-deeper/mail.md) | `Mail::to('user@example.com')->send(new OrderShipped())` | `facades.Mail().To([]string{"user@example.com"}).Send()` |
-| [数据库迁移](../database/migrations.md) | `php artisan migrate` | `./artisan migrate` |
+| [数据库迁移](../database/migrations.md) | `php artisan migrate` | `go run . artisan migrate` |
 | [Mock](../testing/mock.md) | `Cache::shouldReceive('get')` | `mock.Factory().Cache()` |
 | [ORM](../orm/getting-started.md) | `User::find(1)` | `facades.Orm().Query().Find(&user, 1)` |
 | [扩展包开发](../digging-deeper/package-development.md) | `$this->loadViewsFrom($path, 'courier')` | `facades.View().LoadViewsFrom("/path/to/package/views")` |

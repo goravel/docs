@@ -4,9 +4,7 @@
 
 ## Introduction
 
-Goravel's notification system lets you inform users about what's happening in your application — an order shipped, a payment received, a new message waiting. Instead of wiring each of these to a specific delivery mechanism, you write one notification class per message and let Goravel route it through the channels you pick: `mail`, `database`, or a custom channel of your own.
-
-A notification describes the message itself. The notifiable (usually one of your models) tells Goravel *where* to deliver it. `facades.Notification()` is the entry point for sending.
+A notification is a message you hand to Goravel and let it deliver. The notification class describes that message and names the channels it travels over; the notifiable — usually one of your models — supplies the address for each channel. `facades.Notification()` is the entry point for sending.
 
 ## Installation
 
@@ -93,57 +91,11 @@ func (r *OrderShipped) Via(notifiable notification.Notifiable) []string {
 
 Depending on the channels returned, the notification must implement the corresponding payload methods:
 
-| Channel    | Contract                | Method                                                                                              |
-| ---------- | ----------------------- | --------------------------------------------------------------------------------------------------- |
-| `mail`     | `MailableNotification`  | `ToMail(notifiable notification.Notifiable) notification.MailMessage`                               |
-| `database` | `DatabaseNotification`  | `ToDatabase(notifiable notification.Notifiable) map[string]any`                                     |
-| custom     | —                       | Defined by your [custom channel](#custom-channels) implementation                                   |
-
-### Optional Contracts
-
-Implement these optional contracts to customize how notifications are sent:
-
-| Contract                    | Method                                                      | Purpose                                                                             |
-| --------------------------- | ----------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `NotificationWithID`        | `ID() string`                                               | A custom ID for the notification (used by the database channel); defaults to a UUID |
-| `NotificationWithShouldSend`| `ShouldSend(notifiable notification.Notifiable, channel string) bool` | Skip delivery for a given channel when returning `false`            |
-| `NotificationWithAfterSending` | `AfterSending(notifiable notification.Notifiable, channel string) error` | Run a hook after a successful channel delivery                      |
-| `NotificationWithDatabaseConnection` | `DatabaseConnection() string`                               | The database connection the notification row should be stored on; `""` for the default |
-| `ShouldQueue`               | `OnQueue() string`, `OnConnection() string`                 | Queue the notification instead of sending it synchronously                            |
-| `NotificationWithTries`     | `Tries(channel string) int`                                 | The maximum number of attempts for the given channel; `0` (or not implementing) means no retry policy is declared and the queue worker's `Tries` config applies |
-| `NotificationWithBackoff`   | `Backoff(channel string) []time.Duration`                   | The delay before each retry attempt on channel, in order; the last value repeats. Applies to every retry, whether capped by the notification's own `Tries` or the queue worker's `Tries` |
-
-```go
-// A custom ID used as the notifications table primary key.
-func (r *Welcome) ID() string {
-  return "welcome-notification"
-}
-
-// Skip delivery for the given channel when returning false.
-func (r *OrderShipped) ShouldSend(notifiable notification.Notifiable, channel string) bool {
-  return r.OrderID != ""
-}
-
-// Run a hook after a successful channel delivery.
-func (r *OrderShipped) AfterSending(notifiable notification.Notifiable, channel string) error {
-  return nil
-}
-
-// Store the notification on a non-default connection.
-func (r *OrderProcessed) DatabaseConnection() string {
-  return "reporting"
-}
-
-// Cap queued delivery attempts for the channel at 3.
-func (r *OrderProcessed) Tries(channel string) int {
-  return 3
-}
-
-// Wait 10s then 30s between attempts; the last value repeats.
-func (r *OrderProcessed) Backoff(channel string) []time.Duration {
-  return []time.Duration{10 * time.Second, 30 * time.Second}
-}
-```
+| Channel    | Contract                | Method                                                                                              | What The Recipient Sees                   |
+| ---------- | ----------------------- | --------------------------------------------------------------------------------------------------- | ----------------------------------------- |
+| `mail`     | `MailableNotification`  | `ToMail(notifiable notification.Notifiable) notification.MailMessage`                               | A message in their mailbox                |
+| `database` | `DatabaseNotification`  | `ToDatabase(notifiable notification.Notifiable) map[string]any`                                     | A row in the inbox list your app reads    |
+| custom     | —                       | Defined by your [custom channel](#custom-channels) implementation                                   | Whatever that channel sends               |
 
 ## Sending Notifications
 
@@ -284,6 +236,37 @@ func Deliver() error {
   return facades.Notification().Route(notification.ChannelDatabase, "123").NotifyNow(notifications.NewWelcome("Bowen"))
 }
 ```
+
+### Sending A Notification Through The Queue
+
+A notification that implements `ShouldQueue` is delivered by a worker, not by the request that sent it. Add `OnQueue` and `OnConnection` to choose where it lands; returning `""` from either keeps the default queue and connection:
+
+```go
+package notifications
+
+import (
+  "github.com/goravel/framework/contracts/notification"
+)
+
+type OrderProcessed struct {
+  OrderID string
+}
+
+// Via returns the channels this notification should be sent through.
+func (r *OrderProcessed) Via(notifiable notification.Notifiable) []string {
+  return []string{notification.ChannelDatabase}
+}
+
+func (r *OrderProcessed) ToDatabase(notifiable notification.Notifiable) map[string]any {
+  return map[string]any{"order_id": r.OrderID}
+}
+
+// ShouldQueue marks this notification for queued dispatch.
+func (r *OrderProcessed) OnQueue() string      { return "notifications" }
+func (r *OrderProcessed) OnConnection() string { return "database" }
+```
+
+A queued notification that declares no retry policy (no `Tries`, or `Tries` returning `0`) is no longer single-shot: it falls back to the queue worker's `Tries` config (`facades.Queue().Worker(queue.Args{Tries: ...})`), so the worker determines how many attempts are made. A declared `Backoff` is honored on every retry — including worker-driven ones — with the last value repeating. A notification-declared `Tries` still overrides the worker's.
 
 ## Mail Notifications
 
@@ -471,46 +454,52 @@ func (c *UserController) Notifications(ctx http.Context) http.Response {
 }
 ```
 
-## Queued Notifications
+### Read State And Unread Counts
 
-`Send` runs the delivery inline in the current request unless the notification opts into the queue. To make a notification queued, implement the `ShouldQueue` contract on it with `OnQueue` and `OnConnection` methods. Returning `""` for either falls back to the default queue and connection:
+The `read_at` column holds the read state, and no notification method writes it for you. Set it on the row through the model:
 
 ```go
-package notifications
+// app/http/controllers/notification_controller.go
+package controllers
 
 import (
-  "github.com/goravel/framework/contracts/notification"
+  "time"
+
+  "github.com/goravel/framework/contracts/http"
+
+  "goravel/app/facades"
+  "goravel/app/models"
 )
 
-type OrderProcessed struct {
-  OrderID string
-}
+func (c *NotificationController) MarkRead(ctx http.Context) http.Response {
+  if _, err := facades.Orm().Query().Model(&models.Notification{}).
+    Where("id", ctx.Request().Input("id")).
+    Update(map[string]any{"read_at": time.Now()}); err != nil {
+    return ctx.Response().String(http.StatusInternalServerError, err.Error())
+  }
 
-// Via returns the channels this notification should be sent through.
-func (r *OrderProcessed) Via(notifiable notification.Notifiable) []string {
-  return []string{notification.ChannelDatabase}
+  return ctx.Response().Success().Json(http.Json{"message": "read"})
 }
-
-func (r *OrderProcessed) ToDatabase(notifiable notification.Notifiable) map[string]any {
-  return map[string]any{"order_id": r.OrderID}
-}
-
-// ShouldQueue marks this notification for queued dispatch.
-func (r *OrderProcessed) OnQueue() string      { return "notifications" }
-func (r *OrderProcessed) OnConnection() string { return "database" }
 ```
 
-When you send a queued notification with `Send` (or `Notify`), it is enqueued as a job instead of being delivered immediately, and a queue worker must be running to deliver it. `SendNow` (or `NotifyNow`) always bypasses the queue and delivers synchronously.
+The unread count for a badge comes from `WhereNull` and `Count` on the same table:
 
 ```go
-// Queued: delivered by a queue worker.
-err := facades.Notification().Send(user, notifications.NewOrderProcessed("12345"))
+// app/http/controllers/notification_controller.go
+func (c *NotificationController) Unread(ctx http.Context) http.Response {
+  userID := ctx.Request().Input("user_id")
 
-// Synchronous: delivered immediately, even for ShouldQueue notifications.
-err := facades.Notification().SendNow(user, notifications.NewOrderProcessed("12345"))
+  count, err := facades.Orm().Query().Model(&models.Notification{}).
+    Where("notifiable_id", userID).
+    WhereNull("read_at").
+    Count()
+  if err != nil {
+    return ctx.Response().String(http.StatusInternalServerError, err.Error())
+  }
+
+  return ctx.Response().Success().Json(http.Json{"unread": count})
+}
 ```
-
-A queued notification that declares no retry policy (no `Tries`, or `Tries` returning `0`) is no longer single-shot: it falls back to the queue worker's `Tries` config (`facades.Queue().Worker(queue.Args{Tries: ...})`), so the worker determines how many attempts are made. A declared `Backoff` is honored on every retry — including worker-driven ones — with the last value repeating. A notification-declared `Tries` still overrides the worker's.
 
 ## Custom Channels
 
@@ -551,7 +540,7 @@ func (r *OrderShipped) Via(notifiable notification.Notifiable) []string {
 
 ### Queueable Custom Channels
 
-To make a custom channel work with [queued notifications](#queued-notifications), implement the `ResolvableChannel` contract. It splits delivery into `Resolve` — which captures the recipient route and the channel's message payload as plain JSON data while the live values are still in scope — and `Deliver`, which sends using only that plain data. This keeps the queued dispatch job fully serializable across persisting queue drivers like `database` and `redis`:
+To make a custom channel work with [queued notifications](#sending-a-notification-through-the-queue), implement the `ResolvableChannel` contract. It splits delivery into `Resolve` — which captures the recipient route and the channel's message payload as plain JSON data while the live values are still in scope — and `Deliver`, which sends using only that plain data. This keeps the queued dispatch job fully serializable across persisting queue drivers like `database` and `redis`:
 
 ```go
 package channels
@@ -591,6 +580,54 @@ func (r *SmsChannel) Deliver(route string, payload []byte) error {
 ```
 
 Sending to an unregistered channel name returns a `NotificationChannelNotFound` error, and queuing a channel that doesn't implement `ResolvableChannel` returns a `NotificationChannelNotQueueable` error.
+
+## Optional Contracts
+
+Any of these contracts can sit on a notification class next to `Via`. Each one changes a single detail of delivery, and a notification without it keeps the behavior described above.
+
+| Contract                    | Method                                                      | Purpose                                                                             |
+| --------------------------- | ----------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `NotificationWithID`        | `ID() string`                                               | A custom ID for the notification (used by the database channel); defaults to a UUID |
+| `NotificationWithShouldSend`| `ShouldSend(notifiable notification.Notifiable, channel string) bool` | Skip delivery for a given channel when returning `false`            |
+| `NotificationWithAfterSending` | `AfterSending(notifiable notification.Notifiable, channel string) error` | Run a hook after a successful channel delivery                      |
+| `NotificationWithDatabaseConnection` | `DatabaseConnection() string`                               | The database connection the notification row should be stored on; `""` for the default |
+| `ShouldQueue`               | `OnQueue() string`, `OnConnection() string`                 | Queue the notification instead of sending it synchronously                            |
+| `NotificationWithTries`     | `Tries(channel string) int`                                 | The maximum number of attempts for the given channel; `0` (or not implementing) means no retry policy is declared and the queue worker's `Tries` config applies |
+| `NotificationWithBackoff`   | `Backoff(channel string) []time.Duration`                   | The delay before each retry attempt on channel, in order; the last value repeats. Applies to every retry, whether capped by the notification's own `Tries` or the queue worker's `Tries` |
+
+`ShouldQueue`, `NotificationWithTries` and `NotificationWithBackoff` only change queued delivery; [Sending A Notification Through The Queue](#sending-a-notification-through-the-queue) shows where they take effect.
+
+```go
+// A custom ID used as the notifications table primary key.
+func (r *Welcome) ID() string {
+  return "welcome-notification"
+}
+
+// Skip delivery for the given channel when returning false.
+func (r *OrderShipped) ShouldSend(notifiable notification.Notifiable, channel string) bool {
+  return r.OrderID != ""
+}
+
+// Run a hook after a successful channel delivery.
+func (r *OrderShipped) AfterSending(notifiable notification.Notifiable, channel string) error {
+  return nil
+}
+
+// Store the notification on a non-default connection.
+func (r *OrderProcessed) DatabaseConnection() string {
+  return "reporting"
+}
+
+// Cap queued delivery attempts for the channel at 3.
+func (r *OrderProcessed) Tries(channel string) int {
+  return 3
+}
+
+// Wait 10s then 30s between attempts; the last value repeats.
+func (r *OrderProcessed) Backoff(channel string) []time.Duration {
+  return []time.Duration{10 * time.Second, 30 * time.Second}
+}
+```
 
 ## Testing
 

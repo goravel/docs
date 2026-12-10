@@ -20,8 +20,8 @@ Goravel 提供了一套非常简单易用的数据库交互方式，开发者可
 使用 `make:model` 命令创建模型：
 
 ```shell
-./artisan make:model User
-./artisan make:model user/User
+go run . artisan make:model User
+go run . artisan make:model user/User
 ```
 
 创建的模型文件位于 `app/models/user.go` 文件中，内容如下：
@@ -95,10 +95,10 @@ func (r *UserData) Scan(value any) (err error) {
 #### 根据数据表创建模型
 
 ```shell
-./artisan make:model --table=users User
+go run . artisan make:model --table=users User
 
 # 如果 Model 已存在可以使用 -f 选项强制覆盖
-./artisan make:model --table=users -f User
+go run . artisan make:model --table=users -f User
 ```
 
 如果数据表中有字段类型框架无法识别，可以在 `bootstrap/app.go::WithCallback` 函数中调用 `facades.Schema().Extend()` 方法扩展字段类型：
@@ -292,8 +292,8 @@ facades.Orm().Query().WithoutGlobalScopes("name").Get(&users)
 | Order                       | [排序](#排序)                     |
 | OrderBy                     | [排序](#排序)                     |
 | OrderByDesc                 | [排序](#排序)                     |
-| InRandomOrder               | [排序](#排序)                     |
 | Increment                   | [Increment / Decrement](#increment-decrement) |
+| InRandomOrder               | [排序](#排序)                     |
 | OrWhere                     | [查询条件](#where-条件)             |
 | OrWhereNotIn                | [查询条件](#where-条件)             |
 | OrWhereNull                 | [查询条件](#where-条件)             |
@@ -337,8 +337,8 @@ facades.Orm().Query().WithoutGlobalScopes("name").Get(&users)
 | WhereJsonDoesntContain      | [查询条件](#where-条件)             |
 | WhereJsonDoesntContainKey   | [查询条件](#where-条件)             |
 | WhereJsonLength             | [查询条件](#where-条件)             |
-| WithoutEvents               | [静默事件](#静默事件)                 |
 | WithCount                   | [关联记录计数](relationships.md#关联记录计数) |
+| WithoutEvents               | [静默事件](#静默事件)                 |
 | WithTrashed                 | [查询软删除](#查询软删除)               |
 
 ## 查询构造器
@@ -1165,8 +1165,8 @@ func (u *User) DispatchesEvents() map[contractsorm.EventType]func(contractsorm.E
 如果在一个模型上监听了多个事件，可以使用观察者来将这些监听器组织到一个单独的类中。 观察者类的方法名映射到你希望监听的事件。 受影响的模会传入到方法中。 `make:observer` Artisan 命令可以快速建立新的观察者类：
 
 ```shell
-./artisan make:observer UserObserver
-./artisan make:observer user/UserObserver
+go run . artisan make:observer UserObserver
+go run . artisan make:observer user/UserObserver
 ```
 
 此命令将在 `app/observers` 文件夹放置新的观察者类。 如果这个目录不存在，Artisan 将替你创建。 观察者结构如下：

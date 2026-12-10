@@ -26,6 +26,12 @@ err := facades.Queue().Job(&jobs.Test{}, []queue.Arg{
 
 The queue configuration file is stored in `config/queue.go`, and different queue drivers can be set in the configuration file.
 
+Pick the driver by where the work should run:
+
+- `sync` executes the job inline in the current process, which suits tests and local runs.
+- `database` keeps jobs in the SQL database the application already runs, with no extra service.
+- The [Redis package](https://github.com/goravel/redis) is for throughput, when job volume outgrows the database table.
+
 ### Sync Driver
 
 The sync driver is the default driver, it will not push tasks to the queue, but execute directly in the current process.
@@ -91,40 +97,6 @@ func (d *KafkaDriver) Receive(ctx context.Context, queue string, count int) ([]q
 
 When `Receive` is available, the worker runs a blocking batch loop with a 5-second per-call timeout and exponential backoff (100ms–3.2s) on errors or empty batches. The `context.Context` is canceled on worker shutdown, ensuring clean termination.
 
-### retry_after
-
-The `retry_after` option (default `60`, in seconds) is available on every connection and controls the crashed-worker reservation-expiry window. If a worker crashes while holding a job, its reservation expires after `retry_after` seconds and the job is recovered by other workers. It must exceed the maximum job runtime to avoid double-processing long-running jobs:
-
-```go
-"database": map[string]any{
-    "driver":     "database",
-    "connection": "sqlite",
-    "queue":      "default",
-    "concurrent": 5,
-    // Reservation expiry for crashed workers; must exceed the maximum job runtime
-    "retry_after": 60,
-},
-```
-
-Custom drivers (including the Redis driver) read this option from each connection's config.
-
-### timeout
-
-The `timeout` option (default `5`, in seconds) bounds each blocking receive call on a batch-receive driver. Raise it when a batch driver waits longer than five seconds for a message:
-
-```go
-"redis": map[string]any{
-    "driver":     "redis",
-    "connection": "default",
-    "queue":      "default",
-    "concurrent": 1,
-    // Seconds a single blocking receive may wait; defaults to 5.
-    "timeout":    10,
-},
-```
-
-An integer, a numeric string, a `json.Number` or a duration string such as `"10s"` is accepted. A missing or invalid value falls back to 5 seconds.
-
 ## Creating Jobs
 
 ### Generating Job Classes
@@ -132,8 +104,8 @@ An integer, a numeric string, a `json.Number` or a duration string such as `"10s
 By default, all of the jobs for your application are stored in the `app/jobs` directory. If the `app/Jobs` directory doesn't exist, it will be created when you run the `make:job` Artisan command:
 
 ```shell
-./artisan make:job ProcessPodcast
-./artisan make:job user/ProcessPodcast
+go run . artisan make:job ProcessPodcast
+go run . artisan make:job user/ProcessPodcast
 ```
 
 ### Register Jobs
@@ -255,6 +227,10 @@ func Boot() contractsfoundation.Application {
 
 You can check [the default queue runner](https://github.com/goravel/framework/blob/master/queue/runners.go) for reference.
 
+::: tip
+A container that runs only the worker can turn the other runners off. Set `app.disabled_runners` in `config/app.go`, for example to `[]string{"goravel:http", "goravel:grpc", "goravel:schedule", "goravel:telemetry"}`; see [Disabled Runners](../getting-started/configuration.md#disabled-runners).
+:::
+
 ### Multiple Queues
 
 A worker's `Queue` option is a comma-separated priority list. The worker reserves jobs from left to right:
@@ -282,6 +258,44 @@ released, err := worker.Process(ctx, reservedJob)
 ```
 
 `Process` applies the same retry, chain, failed-job and delete semantics as `Run`. It returns `released = true` when the job did not finish and must stay in the queue. The integration package builds the `ReservedJob`; application code normally uses the worker loop.
+
+## Worker And Connection Options
+
+Two connection options decide how a worker recovers a job whose worker died, and how long a blocking receive waits. Both sit on the connection under `connections` in `config/queue.go`.
+
+### Retry After A Crash
+
+The `retry_after` option (default `60`, in seconds) is available on every connection and controls the crashed-worker reservation-expiry window. If a worker crashes while holding a job, its reservation expires after `retry_after` seconds and the job is recovered by other workers. It must exceed the maximum job runtime to avoid double-processing long-running jobs:
+
+```go
+"database": map[string]any{
+    "driver":     "database",
+    "connection": "sqlite",
+    "queue":      "default",
+    "concurrent": 5,
+    // Reservation expiry for crashed workers; must exceed the maximum job runtime
+    "retry_after": 60,
+},
+```
+
+Custom drivers (including the Redis driver) read this option from each connection's config.
+
+### Receive Timeout
+
+The `timeout` option (default `5`, in seconds) bounds each blocking receive call on a batch-receive driver. Raise it when a batch driver waits longer than five seconds for a message:
+
+```go
+"redis": map[string]any{
+    "driver":     "redis",
+    "connection": "default",
+    "queue":      "default",
+    "concurrent": 1,
+    // Seconds a single blocking receive may wait; defaults to 5.
+    "timeout":    10,
+},
+```
+
+An integer, a numeric string, a `json.Number` or a duration string such as `"10s"` is accepted. A missing or invalid value falls back to 5 seconds.
 
 ## Dispatching Jobs
 
@@ -393,7 +407,7 @@ err := facades.Queue().Job(&jobs.Test{}, []queue.Arg{}).OnConnection("sync").OnQ
 You can use the `queue:failed` command to view failed jobs, this command will get the failed jobs from the `failed_jobs` table in the database:
 
 ```shell
-./artisan queue:failed
+go run . artisan queue:failed
 ```
 
 ## Retrying Failed Jobs
@@ -402,22 +416,22 @@ If a job fails during processing, you can use the `queue:retry` command to retry
 
 ```shell
 # Retry a single job
-./artisan queue:retry 4427387e-c75a-4295-afb3-2f3d0e410494
+go run . artisan queue:retry 4427387e-c75a-4295-afb3-2f3d0e410494
 
 # Retry multiple jobs
-./artisan queue:retry 4427387e-c75a-4295-afb3-2f3d0e410494 eafdd963-a8b7-4aca-9421-b376ed9f4382
+go run . artisan queue:retry 4427387e-c75a-4295-afb3-2f3d0e410494 eafdd963-a8b7-4aca-9421-b376ed9f4382
 
 # Retry failed jobs for a specific connection
-./artisan queue:retry --connection=redis
+go run . artisan queue:retry --connection=redis
 
 # Retry failed jobs for a specific queue
-./artisan queue:retry --queue=processing
+go run . artisan queue:retry --queue=processing
 
 # Retry failed jobs for a specific connection and queue
-./artisan queue:retry --connection=redis --queue=processing
+go run . artisan queue:retry --connection=redis --queue=processing
 
 # Retry all failed jobs
-./artisan queue:retry all
+go run . artisan queue:retry all
 ```
 
 ## Testing

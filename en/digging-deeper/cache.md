@@ -54,21 +54,26 @@ value := facades.Cache().Get("goravel", func() any {
 })
 ```
 
+### Storing Items In The Cache
+
+`Put` stores an item in the cache for a given duration:
+
+```go
+err := facades.Cache().Put("goravel", "value", 5*time.Second)
+```
+
+If the expiration time of the cache is set to `0`, the cache will be valid forever:
+
+```go
+err := facades.Cache().Put("goravel", "value", 0)
+```
+
 ### Checking For Item Existence
+
+`Has` reports whether a key exists in the store, without reading its value:
 
 ```go
 bool := facades.Cache().Has("goravel")
-```
-
-### Incrementing / Decrementing Values
-
-The `Increment` and `Decrement` methods may be used to adjust the value of integer items in the cache. Both methods accept an optional second argument indicating the amount by which to increment or decrement the item's value:
-
-```go
-facades.Cache().Increment("key")
-facades.Cache().Increment("key", amount)
-facades.Cache().Decrement("key")
-facades.Cache().Decrement("key", amount)
 ```
 
 ### Retrieve & Store
@@ -93,20 +98,10 @@ value, err := facades.Cache().RememberForever("goravel", func() (any, error) {
 
 ### Retrieve & Delete
 
+`Pull` returns the item and removes it from the store in the same call:
+
 ```go
 value := facades.Cache().Pull("goravel", "default")
-```
-
-### Storing Items In The Cache
-
-```go
-err := facades.Cache().Put("goravel", "value", 5*time.Second)
-```
-
-If the expiration time of the cache is set to `0`, the cache will be valid forever:
-
-```go
-err := facades.Cache().Put("goravel", "value", 0)
 ```
 
 ### Store If Not Present
@@ -137,9 +132,24 @@ You can use the `Flush` method to clear all caches:
 bool := facades.Cache().Flush()
 ```
 
+### Incrementing / Decrementing Values {#incrementing--decrementing-values}
+
+The `Increment` and `Decrement` methods may be used to adjust the value of integer items in the cache. Both methods accept an optional second argument indicating the amount by which to increment or decrement the item's value:
+
+```go
+facades.Cache().Increment("key")
+facades.Cache().Increment("key", amount)
+facades.Cache().Decrement("key")
+facades.Cache().Decrement("key", amount)
+```
+
 ## Cache Tags
 
-Cache tags let you group related items and flush the group without clearing the whole store:
+A dashboard builds twenty report items in one request and caches each of them for ten minutes. The next import makes all twenty stale, while the sessions and settings stored beside them stay valid. Tags let those twenty items be removed as one group and leave the rest of the store alone.
+
+### Grouping Items Under Tags
+
+`Tags` returns a view of the store, and every item written or read through that view is recorded under those names:
 
 ```go
 cache := facades.Cache().Tags("reports", "daily")
@@ -159,6 +169,8 @@ facades.Cache().Tags("reports", "daily").Put("summary", reports, 10*time.Minute)
 // nil: stored under another tag order.
 facades.Cache().Tags("daily", "reports").Get("summary")
 ```
+
+### Clearing A Tag
 
 `Flush()` on a tagged view removes every item stored under any one of its tags. `Tags()` with no names gives a namespace that `Flush()` does not touch.
 

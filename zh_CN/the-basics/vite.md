@@ -42,6 +42,8 @@ export default defineConfig({
 使用视图中的 `{{ vite }}` 加载入口，例如应用的 CSS 和 JavaScript：
 
 ```html
+// resources/views/welcome.tmpl
+{{ define "welcome.tmpl" }}
 <!DOCTYPE html>
 <html lang="en">
   <head>
@@ -49,9 +51,10 @@ export default defineConfig({
     {{ vite "resources/css/app.css" "resources/js/app.js" }}
   </head>
   <body>
-    {{ template "content" . }}
+    <h1>Hello, {{ .name }}</h1>
   </body>
 </html>
+{{ end }}
 ```
 
 `{{ vite }}` 会为每个入口渲染样式表、模块预加载和模块脚本标签。传给它的文件必须是入口：Vite 可以构建的源文件，而不是 `public` 中的文件。
@@ -66,6 +69,15 @@ export default defineConfig({
 
 ```html
 {{ viteReactRefresh }}
+```
+
+## 别名
+
+入口或资源可以使用别名。插件会把项目中每个指向项目内部的 `resolve.alias` 交给框架：
+
+```html
+{{ vite "@/app.js" }}                  <!-- resources/js/app.js -->
+{{ viteAsset "@/../images/logo.svg" }} <!-- resources/images/logo.svg -->
 ```
 
 ## 开发和生产
@@ -123,15 +135,6 @@ go run . artisan vite:inputs
 
 对于无法运行应用的构建，请保存命令输出并传给插件的 `discovered` 选项。该命令也可以用来检查插件会构建什么。
 
-## 别名
-
-入口或资源可以使用别名。插件会把项目中每个指向项目内部的 `resolve.alias` 交给框架：
-
-```html
-{{ vite "@/app.js" }}                  <!-- resources/js/app.js -->
-{{ viteAsset "@/../images/logo.svg" }} <!-- resources/images/logo.svg -->
-```
-
 ## 内联资源
 
 `facades.Vite().Content()` 返回构建资源的内容，以便内联到页面中：
@@ -142,7 +145,11 @@ svg, err := facades.Vite().Content("resources/images/logo.svg")
 
 内容始终从构建结果读取，不会来自开发服务器。
 
-## 资源版本
+## 在生产环境提供资源
+
+生产构建会写出新的 manifest 和新的文件名，因此每次部署都会产生新的 URL。有两个设置决定这些 URL 指向哪里，以及已缓存的页面如何得知它们变了。
+
+### 避免过期的资源 URL
 
 `ManifestHash()` 返回构建 manifest 的哈希；开发服务器运行或 manifest 无法读取时返回空字符串。可以用它在新构建后刷新缓存：
 
@@ -152,7 +159,7 @@ version := facades.Vite().ManifestHash()
 
 manifest 变化时该值也会变化，因此嵌入它的页面可以安全缓存。
 
-## 资源 URL
+### 从 CDN 获取 URL
 
 如果资源由 CDN 提供，在 `config/app.go` 中设置 `app.asset_url`：
 
@@ -164,7 +171,7 @@ Vite 函数会为每个构建 URL 添加该前缀。留空则从应用主机提�
 
 ## Inertia
 
-[Inertia.js](https://inertiajs.com) 让你用服务端路由构建单页应用。Goravel 从控制器返回 Inertia 响应，客户端渲染对应的页面组件，不需要单独的 API。`goravel/inertia` 包把 Inertia 接入 Goravel 的 HTTP、会话、验证和 Vite 流程。
+[Inertia.js](https://inertiajs.com) 适合把页面渲染交给客户端、同时把路由、验证和会话保留在服务端的应用。Goravel 从控制器返回 Inertia 响应，客户端渲染对应的页面组件，不需要单独的 API。`goravel/inertia` 包把 Inertia 接入 Goravel 的 HTTP、会话、验证和 Vite 流程。
 
 ### 安装 Inertia
 
@@ -198,6 +205,19 @@ npm run dev
 ```shell
 go run .
 ```
+
+### Inertia 配置
+
+`config/inertia.go` 保存扩展包设置：
+
+| 键 | 默认值 | 描述 |
+| --- | --- | --- |
+| `root_view` | `resources/inertia/app.gohtml` | 根模板。 |
+| `version` | Vite manifest 哈希 | `X-Inertia-Version` 使用的资源版本；仅后端部署后可设置它以强制客户端刷新。 |
+| `ssr` | `false` | 启用服务端渲染。 |
+| `ssr_url` | `http://127.0.0.1:13714/render` | SSR 渲染端点。 |
+| `ssr_timeout` | `5` | SSR 回退到客户端渲染前等待的秒数。 |
+| `flash_keys` | `success,error,warning,info,message` | 复制到 `props.flash` 的会话键。 |
 
 ### 渲染页面
 
@@ -320,21 +340,6 @@ npm run ssr
 ```
 
 然后带上 `INERTIA_SSR=true` 运行 Go 服务器。`ssr_timeout` 是 Goravel 等待 SSR 后改为客户端渲染的秒数。
-
-### Inertia 配置
-
-`config/inertia.go` 保存扩展包设置：
-
-| 键 | 默认值 | 描述 |
-| --- | --- | --- |
-| `root_view` | `resources/inertia/app.gohtml` | 根模板。 |
-| `version` | Vite manifest 哈希 | `X-Inertia-Version` 使用的资源版本；仅后端部署后可设置它以强制客户端刷新。 |
-| `ssr` | `false` | 启用服务端渲染。 |
-| `ssr_url` | `http://127.0.0.1:13714/render` | SSR 渲染端点。 |
-| `ssr_timeout` | `5` | SSR 回退到客户端渲染前等待的秒数。 |
-| `flash_keys` | `success,error,warning,info,message` | 复制到 `props.flash` 的会话键。 |
-
-构建目录、hot 文件和 manifest 保存在 `config/vite.go`，参见[配置](#配置)。
 
 完整 API 参见 [`contracts/inertia.go`](https://github.com/goravel/inertia/blob/master/contracts/inertia.go)。客户端用法参见 [Inertia.js 文档](https://inertiajs.com)。
 

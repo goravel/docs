@@ -4,9 +4,11 @@
 
 ## 简介
 
-Goravel 的广播允许你通过 WebSocket 向前端推送实时、持续更新的数据。客户端不再轮询服务器获取变更，后端把事件广播到命名频道，订阅的客户端会立即收到。
+广播是应用通过浏览器已保持打开的 WebSocket 发出的一条消息。页面并不请求它，数据在服务器发送时到达。
 
-核心概念很简单：客户端在前端连接到频道，Goravel 应用在后端把事件广播到这些频道。
+客户端与服务器在同一个频道名上会合。浏览器订阅某个频道，服务器把事件调度到同一个名字，广播服务器负责把两者连起来。Goravel 承担服务器这一半：事件类、订阅规则和调度调用。
+
+调度默认是一个排队任务。除非事件重写 `BroadcastNow()`，`facades.Broadcast().Dispatch()` 会把消息放入队列，所以在浏览器收到任何内容之前必须有工作器在运行。
 
 ## 安装
 
@@ -25,6 +27,27 @@ go run . artisan package:install Broadcast
 | `pusher` | 广播到任何兼容 [Pusher](https://pusher.com/channels) 协议的服务器，例如 [Soketi](https://docs.soketi.app/)                       |
 | `log`    | 把广播写入日志，适合本地开发                                                                                                    |
 | `null`   | 丢弃所有广播，适合测试                                                                                                          |
+
+::: tip
+设置 `BROADCAST_CONNECTION=log` 后，每次广播都会写入日志。你可以在没有 Pusher 服务器的情况下，从控制器一路跟到工作器。
+:::
+
+## 跟随一次订单更新到浏览器
+
+一笔已发货的订单展示了各部分如何配合。先读一遍这五步，再按顺序搭建。
+
+1. 浏览器用 Echo 订阅私有频道 `orders.1`。Echo 会先向 `/broadcasting/auth` 询问当前用户是否可以监听。
+2. 在 `routes/channels.go` 中用 `facades.Broadcast().Channel("orders.{orderId}", ...)` 注册的回调负责回答这个请求。它接收用户 ID 和从频道名中取出的 `orderId`，并返回是否允许订阅。
+3. 订单控制器调用 `facades.Broadcast().Dispatch(context.Background(), &events.OrderShipped{OrderID: 1})`。
+4. `Dispatch` 读取事件上的四个 `ShouldBroadcast` 方法。`BroadcastWhen` 决定是否发送，`BroadcastOn` 指定频道，`BroadcastAs` 指定消息名，`BroadcastWith` 构建数据。
+5. 队列任务在工作器上运行，把数据交给驱动。广播服务器再转发给已订阅的浏览器，Echo 的 `listen` 回调收到它。
+
+涉及四个文件：
+
+- `app/events/order_shipped.go` — 事件及其 `ShouldBroadcast` 方法。
+- `app/http/controllers/order_controller.go` — 调度调用。
+- `routes/channels.go` — 授权回调。
+- `resources/js/app.js` — Echo 订阅。
 
 ## 定义广播事件
 
@@ -87,6 +110,8 @@ func (e *OrderShipped) BroadcastWhen() bool {
 | `PublicChannel`   | `orders`            | 任何人都可以订阅                   |
 | `PrivateChannel`  | `private-orders`    | 需要认证和授权                     |
 | `PresenceChannel` | `presence-orders`   | 类似私有频道，还会暴露订阅者身份   |
+
+广播事件通过 `facades.Broadcast()` 而不是 `facades.Event()` 发出，因此不需要 `WithEventListeners` 条目。那个注册是给[应用事件](event.md#注册事件和监听器)用的。
 
 ### 可选接口
 
@@ -224,7 +249,7 @@ func (c *OrderController) Ship(ctx http.Context) http.Response {
 
 ## 接收广播
 
-由于 Goravel 的广播驱动使用 [Pusher 协议](https://pusher.com/docs/channels/library_auth_reference/pusher-websockets-protocol/)，你可以用 [Laravel Echo](#laravel-echo) 或原始 WebSocket 客户端接收广播。
+由于 Goravel 的广播驱动使用 [Pusher 协议](https://pusher.com/docs/channels/library_auth_reference/pusher-websockets-protocol/)，你可以用 [Laravel Echo](#laravel-echo) 或原始 WebSocket 客户端接收广播。Echo 是常用选择，它替你完成订阅握手；原始客户端留给无法使用 Echo 的前端。
 
 ### Laravel Echo
 
@@ -249,10 +274,10 @@ window.Echo = new Echo({
 })
 ```
 
-订阅频道并监听事件：
+订阅私有频道并监听事件：
 
 ```js
-Echo.channel(`orders.${orderId}`).listen('.order.shipped', (e) => {
+Echo.private(`orders.${orderId}`).listen('.order.shipped', (e) => {
   console.log(e.order)
 })
 ```

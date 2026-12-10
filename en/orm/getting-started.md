@@ -20,8 +20,8 @@ For example, the model name is `UserOrder`, and the table name is `user_orders`.
 Use the `make:model` command to create a model:
 
 ```shell
-./artisan make:model User
-./artisan make:model user/User
+go run . artisan make:model User
+go run . artisan make:model user/User
 ```
 
 Created model file is located in `app/models/user.go` file, the content is as follows:
@@ -95,10 +95,10 @@ func (r *UserData) Scan(value any) (err error) {
 #### Create Model based on data table
 
 ```shell
-./artisan make:model --table=users User
+go run . artisan make:model --table=users User
 
 # If the Model already exists, you can use the -f option to force overwrite
-./artisan make:model --table=users -f User
+go run . artisan make:model --table=users -f User
 ```
 
 If the data table has a field type that the framework cannot recognize, you can call the `facades.Schema().Extend()` method to extend the field type in the `bootstrap/app.go::WithCallback` function:
@@ -292,8 +292,8 @@ facades.Orm().Query().WithoutGlobalScopes("name").Get(&users)
 | Order                       | [Order](#order)                                                               |
 | OrderBy                     | [Order](#order)                                                               |
 | OrderByDesc                 | [Order](#order)                                                               |
-| InRandomOrder               | [Order](#order)                                                               |
 | Increment                   | [Increment / Decrement](#increment-decrement)                                |
+| InRandomOrder               | [Order](#order)                                                               |
 | OrWhere                     | [OrWhere](#where)                                                             |
 | OrWhereNotIn                | [OrWhereNotIn](#where)                                                        |
 | OrWhereNull                 | [OrWhereNull](#where)                                                         |
@@ -337,8 +337,8 @@ facades.Orm().Query().WithoutGlobalScopes("name").Get(&users)
 | WhereJsonDoesntContain      | [WhereJsonDoesntContain](#where)                                              |
 | WhereJsonDoesntContainKey   | [WhereJsonDoesntContainKey](#where)                                           |
 | WhereJsonLength             | [WhereJsonLength](#where)                                                     |
-| WithoutEvents               | [Muting events](#muting-events)                                               |
 | WithCount                   | [Counting Related Records](relationships.md#counting-related-records)         |
+| WithoutEvents               | [Muting events](#muting-events)                                               |
 | WithTrashed                 | [Query soft delete data](#query-soft-delete-data)                             |
 
 ## Query Builder
@@ -1166,8 +1166,8 @@ Just register the events you need. Model events are not dispatched when doing ba
 If you are listening to many events on a given model, you may use observers to group all of your listeners into a single class. Observer classes have method names that reflect the model events you wish to listen for. Each of these methods receives the affected model as their only argument. The `make:observer` Artisan command is the easiest way to create a new observer class:
 
 ```shell
-./artisan make:observer UserObserver
-./artisan make:observer user/UserObserver
+go run . artisan make:observer UserObserver
+go run . artisan make:observer user/UserObserver
 ```
 
 This command will place the new observer in your `app/observers` directory. If this directory does not exist, Artisan will create it for you. Your fresh observer will look like the following:

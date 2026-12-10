@@ -190,15 +190,15 @@ Goravel provides several Artisan commands to help you understand the structure o
 You can use the `db:show` command to view all tables in the database.
 
 ```bash
-./artisan db:show
-./artisan db:show --database=postgres
+go run . artisan db:show
+go run . artisan db:show --database=postgres
 ```
 
 You can also use the `db:table` command to view the structure of a specific table.
 
 ```bash
-./artisan db:table
-./artisan db:table --database=postgres
+go run . artisan db:table
+go run . artisan db:table --database=postgres
 ```
 
 ### Table Overview
@@ -206,6 +206,6 @@ You can also use the `db:table` command to view the structure of a specific tabl
 If you want to get an overview of a single table in the database, you can execute the `db:table` Artisan command. This command provides an overview of a database table, including its columns, types, attributes, keys, and indexes:
 
 ```bash
-./artisan db:table users
-./artisan db:table users --database=postgres
+go run . artisan db:table users
+go run . artisan db:table users --database=postgres
 ```

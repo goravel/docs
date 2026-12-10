@@ -8,7 +8,7 @@ Goravel follows the structure of Laravel, so the concepts, the facades and most 
 
 | Feature | <Brand laravel /> Laravel | <Brand goravel /> Goravel |
 | --- | --- | --- |
-| [Artisan Console](../digging-deeper/artisan-console.md) | `php artisan key:generate` | `./artisan key:generate` |
+| [Artisan Console](../digging-deeper/artisan-console.md) | `php artisan key:generate` | `go run . artisan key:generate` |
 | [Authentication](../security/authentication.md) | `Auth::login($user)` | `facades.Auth(ctx).Login(&user)` |
 | [Authorization](../security/authorization.md) | `Gate::allows('update-post', $post)` | `facades.Gate().Allows("update-post", map[string]any{"post": post})` |
 | [Cache](../digging-deeper/cache.md) | `Cache::put('key', 'value', 60)` | `facades.Cache().Put("key", "value", time.Minute)` |
@@ -24,7 +24,7 @@ Goravel follows the structure of Laravel, so the concepts, the facades and most 
 | [Localization](../digging-deeper/localization.md) | `__('messages.welcome')` | `facades.Lang(ctx).Get("messages.welcome")` |
 | [Logging](../the-basics/logging.md) | `Log::info('message')` | `facades.Log().Info("message")` |
 | [Mail](../digging-deeper/mail.md) | `Mail::to('user@example.com')->send(new OrderShipped())` | `facades.Mail().To([]string{"user@example.com"}).Send()` |
-| [Migrations](../database/migrations.md) | `php artisan migrate` | `./artisan migrate` |
+| [Migrations](../database/migrations.md) | `php artisan migrate` | `go run . artisan migrate` |
 | [Mock](../testing/mock.md) | `Cache::shouldReceive('get')` | `mock.Factory().Cache()` |
 | [ORM](../orm/getting-started.md) | `User::find(1)` | `facades.Orm().Query().Find(&user, 1)` |
 | [Package Development](../digging-deeper/package-development.md) | `$this->loadViewsFrom($path, 'courier')` | `facades.View().LoadViewsFrom("/path/to/package/views")` |
