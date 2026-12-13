@@ -58,18 +58,7 @@ err := facades.Event().Listen(event.On(&events.OrderShipped{}, &listeners.SendSh
 
 ## 定义事件
 
-事件类是一个保存事件相关信息的容器：
-
-```go
-// app/events/order_shipped.go
-package events
-
-type OrderShipped struct {
-  OrderID int
-}
-```
-
-`On` 和 `Func` 接收实现 `event.Event` 的值。它的 `Handle` 方法接收并返回 `[]event.Arg`，处理后的参数会传给这次调度的每个监听器。名称条目不需要事件类型。
+事件类是一个保存事件相关信息的容器。`On` 和 `Func` 接收实现 `event.Event` 的值。它的 `Handle` 方法接收并返回 `[]event.Arg`，处理后的参数会传给这次调度的每个监听器。名称条目不需要事件类型。
 
 ```go
 // app/events/order_shipped.go
@@ -79,6 +68,7 @@ import "github.com/goravel/framework/contracts/event"
 
 type OrderShipped struct {
   OrderID int
+  Email   string
 }
 
 func (receiver *OrderShipped) Handle(args []event.Arg) ([]event.Arg, error) {

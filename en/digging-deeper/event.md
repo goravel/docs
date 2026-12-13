@@ -58,18 +58,7 @@ err := facades.Event().Listen(event.On(&events.OrderShipped{}, &listeners.SendSh
 
 ## Defining Events
 
-An event class is a data container that holds the information related to the event:
-
-```go
-// app/events/order_shipped.go
-package events
-
-type OrderShipped struct {
-  OrderID int
-}
-```
-
-`On` and `Func` take a value that implements `event.Event`. Its `Handle` method receives and returns `[]event.Arg`, and the processed arguments reach every listener of the dispatch. A name entry needs no event type at all:
+An event class is a data container that holds the information related to the event. `On` and `Func` take a value that implements `event.Event`. Its `Handle` method receives and returns `[]event.Arg`, and the processed arguments reach every listener of the dispatch. A name entry needs no event type at all:
 
 ```go
 // app/events/order_shipped.go
@@ -79,6 +68,7 @@ import "github.com/goravel/framework/contracts/event"
 
 type OrderShipped struct {
   OrderID int
+  Email   string
 }
 
 func (receiver *OrderShipped) Handle(args []event.Arg) ([]event.Arg, error) {
