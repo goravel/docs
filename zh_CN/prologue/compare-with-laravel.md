@@ -16,7 +16,7 @@ Goravel 沿用了 Laravel 的结构，因此概念、门面以及大部分方法
 | [自定义配置](../getting-started/configuration.md) | `config('app.name')` | `facades.Config().GetString("app.name")` |
 | [Crypt](../security/encryption.md) | `Crypt::encryptString('text')` | `facades.Crypt().EncryptString("text")` |
 | [数据库](../database/getting-started.md) | `DB::table('users')->get()` | `facades.DB().Table("users").Get(&users)` |
-| [事件系统](../digging-deeper/event.md) | `OrderShipped::dispatch()` | `facades.Event().Job(&events.OrderShipped{}, []event.Arg{}).Dispatch()` |
+| [事件系统](../digging-deeper/event.md) | `OrderShipped::dispatch()` | `facades.Event().Dispatch(&events.OrderShipped{})` |
 | [数据工厂](../orm/factories.md) | `User::factory()->make()` | `facades.Orm().Factory().Make(&user)` |
 | [文件存储](../digging-deeper/filesystem.md) | `Storage::put('file.txt', 'content')` | `facades.Storage().Put("file.txt", "content")` |
 | [Hash](../security/hashing.md) | `Hash::make('password')` | `facades.Hash().Make("password")` |

@@ -20,16 +20,17 @@ go run . artisan make:listener user/SendPodcastNotification
 
 ## 注册事件和监听器
 
-在 `bootstrap/app.go` 中使用 `WithEventListeners` 注册应用监听器。回调为每个 `event.On`、`event.OnFunc` 或 `event.Handle` 调用返回一个注册，每个注册通过 `event.Name` 或 `event.Of` 选择事件。`event.Handle` 从函数类型获取目标：
+在 `bootstrap/app.go` 中使用 `WithEventListeners` 注册应用监听器。每次调用返回一个 `event.Entry`：
 
 ```go
+// bootstrap/app.go
 func Boot() contractsfoundation.Application {
   return foundation.Setup().
-    WithEventListeners(func() []event.Registration {
-      return []event.Registration{
-        event.On(event.Name("user.created"), &listeners.SendWelcomeMail{}),
-        event.On(event.Of(&events.OrderShipped{}), &listeners.SendShipmentNotification{}),
-        event.OnFunc(event.Name("user.*"), func(evt any, args ...any) error {
+    WithEventListeners(func() []event.Entry {
+      return []event.Entry{
+        event.On(&events.OrderShipped{}, &listeners.SendShipmentNotification{}),
+        event.OnName("user.created", &listeners.SendWelcomeMail{}),
+        event.FuncName("user.*", func(event any, args ...any) error {
           return nil
         }),
       }
@@ -39,18 +40,20 @@ func Boot() contractsfoundation.Application {
 }
 ```
 
-- `event.On` 接收 `event.Listener` 指针，例如由 `make:listener` 生成的监听器。
-- `event.OnFunc` 接收 `func(event any, args ...any) error` 闭包。
-- `event.Handle` 接收带类型的 `func(*SomeEvent) error`，该类型需要实现 `event.Event`。
-- `event.Name("user.created")` 按名称选择事件，`event.Name("user.*")` 是通配符模式。
-- `event.Of(&events.OrderShipped{})` 按事件值选择事件。
+- `event.On` 把 `event.Listener` 指针绑定到事件值。
+- `event.Func` 把闭包绑定到事件值。
+- `event.OnName` 把监听器绑定到名称或通配符模式，例如 `user.*`。
+- `event.FuncName` 把闭包绑定到名称或通配符模式。
+
+`On` 和 `Func` 的监听器接收事件值。`OnName` 和 `FuncName` 的监听器接收事件名。
+`event.On` 中的事件值只用来确定事件名。监听器收到的是调度时传入的值，不是这个实例。
 
 回调在构建时运行一次，此时所有服务提供者都已启动，因此可以使用 facade。
 
-要在运行时注册监听器，把同样的注册传给 `facades.Event().Listen()`。当注册永远不会触发时，它会返回错误：
+要在运行时注册监听器，把同样的条目传给 `facades.Event().Listen()`。当条目永远不会触发时，它会返回错误：
 
 ```go
-err := facades.Event().Listen(event.On(event.Of(&events.OrderShipped{}), &listeners.SendShipmentNotification{}))
+err := facades.Event().Listen(event.On(&events.OrderShipped{}, &listeners.SendShipmentNotification{}))
 ```
 
 ## 定义事件
@@ -58,6 +61,7 @@ err := facades.Event().Listen(event.On(event.Of(&events.OrderShipped{}), &listen
 事件类是一个保存事件相关信息的容器：
 
 ```go
+// app/events/order_shipped.go
 package events
 
 type OrderShipped struct {
@@ -65,9 +69,10 @@ type OrderShipped struct {
 }
 ```
 
-普通的 struct 只有在使用名称目标时才足够。传给 `event.Of` 的事件值，或使用 `event.Handle` 构建的带类型监听器，需要类型实现 `event.Event`。它的 `Handle` 方法接收并返回 `[]event.Arg`，处理后的参数会传给每个监听器：
+`On` 和 `Func` 接收实现 `event.Event` 的值。它的 `Handle` 方法接收并返回 `[]event.Arg`，处理后的参数会传给这次调度的每个监听器。名称条目不需要事件类型。
 
 ```go
+// app/events/order_shipped.go
 package events
 
 import "github.com/goravel/framework/contracts/event"
@@ -81,17 +86,21 @@ func (receiver *OrderShipped) Handle(args []event.Arg) ([]event.Arg, error) {
 }
 ```
 
-事件值目标的名称是包路径加类型名，例如 `github.com/acme/app/events.OrderShipped`。两个都叫 `events` 的包不会冲突。名称目标使用传给 `event.Name` 的字符串。
+事件值的名称是包路径加类型名，例如 `github.com/acme/app/events.OrderShipped`。两个都叫 `events` 的包不会冲突。名称条目使用传给 `event.OnName` 或 `event.FuncName` 的字符串。
 
 ## 定义监听器
 
-监听器接收事件名和事件数据。它永远不会收到事件对象本身：
+监听器接收事件值；当条目没有指定值时，接收事件名：
 
 ```go
+// app/listeners/send_shipment_notification.go
 package listeners
 
 import (
   "github.com/goravel/framework/contracts/event"
+
+  "goravel/app/events"
+  "goravel/app/facades"
 )
 
 type SendShipmentNotification struct{}
@@ -108,12 +117,20 @@ func (receiver *SendShipmentNotification) Queue(args ...any) event.Queue {
   }
 }
 
-func (receiver *SendShipmentNotification) Handle(eventName string, args ...any) error {
+func (receiver *SendShipmentNotification) Handle(event any, args ...any) error {
+  shipped, ok := event.(*events.OrderShipped)
+  if !ok {
+    // 名称条目和 DispatchName 不携带值。
+    return nil
+  }
+
+  facades.Log().Infof("order %d shipped", shipped.OrderID)
+
   return nil
 }
 ```
 
-事件名就是通配符监听器匹配的值。事件对象不会跨队列传递：排队的监听器在另一个进程中运行，所以它需要的每个值都必须放在 `args` 中。
+`event` 是调度携带的值。`OnName`、`FuncName` 和 `DispatchName` 不携带值，因此 `event` 是规范事件名。读取字段前先做类型断言。
 
 一个监听器出错不会阻止其他监听器。`Dispatch` 会运行所有已注册的监听器，把每个错误收集到返回的 `event.Result` 中，整体交给调用方：`result.Error()` 把它们合并成一个错误，`result.Errors()` 逐个列出。
 
@@ -122,6 +139,7 @@ func (receiver *SendShipmentNotification) Handle(eventName string, args ...any) 
 如果侦听器执行缓慢的任务如发送电子邮件或发出 HTTP 请求，你可以将任务丢给队列处理。 在开始使用队列监听器之前，请确保在你的服务器或者本地开发环境中 [配置队列](queues.md) 并启动一个队列监听器。
 
 ```go
+// app/listeners/send_shipment_notification.go
 package listeners
 
 ...
@@ -134,12 +152,21 @@ func (receiver *SendShipmentNotification) Queue(args ...any) event.Queue {
   }
 }
 
-func (receiver *SendShipmentNotification) Handle(eventName string, args ...any) error {
-  name := args[0]
+func (receiver *SendShipmentNotification) Handle(event any, args ...any) error {
+  shipped, ok := event.(*events.OrderShipped)
+  if !ok {
+    return nil
+  }
 
-  return nil
+  return facades.Mail().To([]string{shipped.Email}).Subject("Your order shipped").Send()
 }
 ```
+
+队列载荷以事件名开头，后面是事件的 JSON 副本。工作器按条目指定的类型重建副本，导出字段按调度时的值到达。
+
+::: warning 只有 JSON 字段能穿过队列
+排队的监听器收到的是事件的 JSON 副本，未导出字段到达时是零值。JSON 无法编码的事件会让这次调度失败。
+:::
 
 ### 排队事件监听器和数据库事务
 
@@ -147,11 +174,12 @@ func (receiver *SendShipmentNotification) Handle(eventName string, args ...any) 
 
 ## 调度事件
 
-一次调度把各部分连起来：事件类保存数据，`WithEventListeners` 为它注册监听器，`Dispatch` 运行目标匹配上的每个监听器。返回的 `event.Result` 报告执行结果，`result.Failed()` 告诉你是否有监听器返回了错误。
+一次调度把各部分连起来：事件类保存数据，`WithEventListeners` 为它注册监听器，`Dispatch` 运行以该事件名注册的每个监听器。返回的 `event.Result` 报告执行结果，`result.Failed()` 告诉你是否有监听器返回了错误。
 
-使用 `facades.Event().Dispatch()` 调度事件，并传入可选的数据：
+使用 `facades.Event().Dispatch()` 调度事件，传入事件值和可选的数据切片：
 
 ```go
+// app/http/controllers/user_controller.go
 package controllers
 
 import (
@@ -165,8 +193,8 @@ import (
 type UserController struct{}
 
 func (r UserController) Show(ctx http.Context) {
-  result := facades.Event().Dispatch(event.Of(&events.OrderShipped{}), event.Arg{
-    Type: "int", Value: 1,
+  result := facades.Event().Dispatch(&events.OrderShipped{OrderID: 1}, []event.Arg{
+    {Type: "int", Value: 1},
   })
 
   if result.Failed() {
@@ -176,17 +204,20 @@ func (r UserController) Show(ctx http.Context) {
 }
 ```
 
-`Dispatch(event.Name("user.created"), ...)` 按名称选择事件，它的监听器接收名称字符串。
+数据是一个 `[]event.Arg` 切片，与 `queue.Job` 的形状相同。`DispatchName("user.created", args)` 按名称触发，不携带事件值，它的监听器接收名称。
+
+监听器运行前，`Dispatch` 会调用事件自己的 `Handle` 方法处理数据。`DispatchName` 没有事件，因此不会运行 `Handle`。
 
 `event.Result` 提供 `Failed()`、`Error()` 和 `Errors()`。`Error()` 合并每个失败监听器的错误；`Errors()` 逐个返回它们。
 
 ## 通配符监听器
 
-像 `user.*` 这样的模式会匹配所有以 `user.` 开头的事件名。通配符监听器接收匹配到的事件名：
+像 `user.*` 这样的模式会匹配所有以 `user.` 开头的事件名。通配符条目是名称条目，因此它的监听器接收匹配到的事件名，永远不会收到事件值：
 
 ```go
-facades.Event().Listen(event.OnFunc(event.Name("user.*"), func(evt any, args ...any) error {
-  facades.Log().Info(evt.(string))
+// app/providers/event_service_provider.go
+facades.Event().Listen(event.FuncName("user.*", func(event any, args ...any) error {
+  facades.Log().Info(event.(string))
 
   return nil
 }))
@@ -203,20 +234,20 @@ func (s *ExampleTestSuite) TestOrderShippedEvent() {
   fake := facades.Event().Fake()
   s.T().Cleanup(fake.Reset)
 
-  result := facades.Event().Dispatch(event.Of(&events.OrderShipped{}), event.Arg{
-    Type: "int", Value: 1,
+  result := facades.Event().Dispatch(&events.OrderShipped{OrderID: 1}, []event.Arg{
+    {Type: "int", Value: 1},
   })
   s.False(result.Failed())
 
-  s.True(fake.AssertDispatched(event.Of(&events.OrderShipped{}), func(d event.Dispatched) bool {
+  s.True(fake.AssertDispatched(&events.OrderShipped{}, func(d event.Dispatched) bool {
     return d.HasArg(1)
   }))
-  s.True(fake.AssertDispatchedTimes(event.Of(&events.OrderShipped{}), 1))
-  s.True(fake.AssertNotDispatched(event.Of(&events.OrderCancelled{})))
+  s.True(fake.AssertDispatchedTimes(&events.OrderShipped{}, 1))
+  s.True(fake.AssertNotDispatched(&events.OrderCancelled{}))
 }
 ```
 
-`AssertDispatched` 会对每个匹配的调度运行其函数。`Dispatched(event.Of(&events.OrderShipped{}))` 返回记录，每个 `Dispatched` 暴露 `Target()`、`Name()`、`Args()`、`Arg()` 和 `HasArg()`，而不是事件值。`Fake(event.Name("user.created"))` 只伪装该目标，`AssertListening` 检查监听器是否已注册到事件，`AssertListeningSignature` 按签名检查。被伪装的事件不会到达监听器。
+`Fake` 接收事件值，或名称、通配符模式，例如 `"user.*"`。`AssertDispatched` 会对每个匹配的记录运行其函数。`Dispatched(&events.OrderShipped{})` 返回记录，每条记录暴露 `Event()`、`Name()`、`Args()`、`Arg()` 和 `HasArg()`。`Event()` 是调度的值，`DispatchName` 调用时为 nil。`AssertListening` 检查监听器是否已注册，`AssertListeningSignature` 按签名检查。被伪装的事件不会到达监听器。
 
 伪对象记录每次调度而不调用监听器，`t.Cleanup(fake.Reset)` 在测试结束时恢复真实调度器。
 

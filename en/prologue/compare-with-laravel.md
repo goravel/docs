@@ -16,7 +16,7 @@ Goravel follows the structure of Laravel, so the concepts, the facades and most 
 | [Config](../getting-started/configuration.md) | `config('app.name')` | `facades.Config().GetString("app.name")` |
 | [Crypt](../security/encryption.md) | `Crypt::encryptString('text')` | `facades.Crypt().EncryptString("text")` |
 | [DB](../database/getting-started.md) | `DB::table('users')->get()` | `facades.DB().Table("users").Get(&users)` |
-| [Event](../digging-deeper/event.md) | `OrderShipped::dispatch()` | `facades.Event().Job(&events.OrderShipped{}, []event.Arg{}).Dispatch()` |
+| [Event](../digging-deeper/event.md) | `OrderShipped::dispatch()` | `facades.Event().Dispatch(&events.OrderShipped{})` |
 | [Factory](../orm/factories.md) | `User::factory()->make()` | `facades.Orm().Factory().Make(&user)` |
 | [File Storage](../digging-deeper/filesystem.md) | `Storage::put('file.txt', 'content')` | `facades.Storage().Put("file.txt", "content")` |
 | [Hash](../security/hashing.md) | `Hash::make('password')` | `facades.Hash().Make("password")` |
