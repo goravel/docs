@@ -57,7 +57,22 @@ import "github.com/goravel/framework/contracts/database"
 
 ### 连接托管数据库
 
-大多数托管的 PostgreSQL 数据库只接受 TLS 连接。 生成的 `config/database.go` 将 `postgres` 连接的 `sslmode` 设置为 `disable`，因此这类数据库会拒绝连接。 可以改为从环境变量中读取该值：
+托管数据库通常会提供一个完整的连接字符串，而且往往只接受 TLS 连接。 可以设置 `dsn` 键，使用该连接字符串进行连接。 当 `dsn` 不为空时，无论使用哪种数据库驱动，Goravel 都会直接使用它进行连接，不再读取 `host`、`port`、`database`、`username` 和 `password`：
+
+```go
+// config/database.go
+"dsn": config.Env("DB_DSN", ""),
+```
+
+```ini
+DB_DSN=<数据库服务商提供的连接字符串>
+```
+
+连接字符串的格式取决于驱动，请使用服务商为你的数据库类型提供的格式。 当 `DB_DSN` 为空时，Goravel 会回退到 `host`、`port`、`database`、`username` 和 `password` 这些键。
+
+#### PostgreSQL
+
+生成的 `config/database.go` 将 `postgres` 连接的 `sslmode` 设置为 `disable`，因此只接受 TLS 的 PostgreSQL 数据库会拒绝连接。 可以在 `dsn` 字符串中指定 `sslmode`，也可以改为从环境变量中读取该值：
 
 ```go
 // config/database.go
@@ -71,13 +86,6 @@ DB_DATABASE=postgres
 DB_USERNAME=
 DB_PASSWORD=
 DB_SSLMODE=require
-```
-
-也可以设置 `dsn` 键，使用完整的连接 URL 进行连接。 当 `dsn` 不为空时，Goravel 会直接使用它进行连接，不再读取 `host`、`port`、`database`、`username`、`password` 和 `sslmode`：
-
-```go
-// config/database.go
-"dsn": config.Env("DB_DSN", ""),
 ```
 
 ```ini
