@@ -57,7 +57,22 @@ We have added two keys, `read` and `write`, in the database configuration. `192.
 
 ### Connecting To A Hosted Database
 
-Most hosted PostgreSQL databases accept only TLS connections. The generated `config/database.go` sets `sslmode` to `disable` for the `postgres` connection, so such a database refuses the connection. Read the value from an environment variable instead:
+A hosted database usually gives you a single connection string, and it often accepts only TLS connections. Set the `dsn` key to connect with that string. When `dsn` is not empty, Goravel connects with it as written, whichever database driver you use, and does not read `host`, `port`, `database`, `username` or `password`:
+
+```go
+// config/database.go
+"dsn": config.Env("DB_DSN", ""),
+```
+
+```ini
+DB_DSN=<the connection string from your database provider>
+```
+
+The format of the string depends on the driver, so use the one your provider documents for your database type. When `DB_DSN` is empty, Goravel falls back to the `host`, `port`, `database`, `username` and `password` keys.
+
+#### PostgreSQL
+
+The generated `config/database.go` sets `sslmode` to `disable` for the `postgres` connection, so a PostgreSQL database that accepts only TLS refuses the connection. Either put `sslmode` in the `dsn` string, or read it from an environment variable:
 
 ```go
 // config/database.go
@@ -71,13 +86,6 @@ DB_DATABASE=postgres
 DB_USERNAME=
 DB_PASSWORD=
 DB_SSLMODE=require
-```
-
-You may also set the `dsn` key to connect with a full connection URL. When `dsn` is not empty, Goravel connects with it as written and does not read `host`, `port`, `database`, `username`, `password` or `sslmode`:
-
-```go
-// config/database.go
-"dsn": config.Env("DB_DSN", ""),
 ```
 
 ```ini
