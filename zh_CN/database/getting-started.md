@@ -55,6 +55,49 @@ import "github.com/goravel/framework/contracts/database"
 
 我们在数据库配置中加入了两个键，分别是：`read`, `write`。 `192.168.1.1` 将会被用作「读」连接主机，而 `192.168.1.2` 将作为「写」连接主机。 这两个连接将共享 `mysql` 数组中的各项配置，如数据库前缀、字符编码等。 如果 `read` 或 `write` 数组中存在多个值，Goravel 将会为每个连接随机选取所使用的数据库主机。
 
+### 连接托管数据库
+
+托管数据库通常会提供一个完整的连接字符串，而且往往只接受 TLS 连接。 可以设置 `dsn` 键，使用该连接字符串进行连接。 当 `dsn` 不为空时，无论使用哪种数据库驱动，Goravel 都会直接使用它进行连接，不再读取 `host`、`port`、`database`、`username` 和 `password`：
+
+```go
+// config/database.go
+"dsn": config.Env("DB_DSN", ""),
+```
+
+```ini
+DB_DSN=<数据库服务商提供的连接字符串>
+```
+
+连接字符串的格式取决于驱动，请使用服务商为你的数据库类型提供的格式。 当 `DB_DSN` 为空时，Goravel 会回退到 `host`、`port`、`database`、`username` 和 `password` 这些键。
+
+#### PostgreSQL
+
+生成的 `config/database.go` 将 `postgres` 连接的 `sslmode` 设置为 `disable`，因此只接受 TLS 的 PostgreSQL 数据库会拒绝连接。 可以在 `dsn` 字符串中指定 `sslmode`，也可以改为从环境变量中读取该值：
+
+```go
+// config/database.go
+"sslmode": config.Env("DB_SSLMODE", "disable"),
+```
+
+```ini
+DB_HOST=db.prisma.io
+DB_PORT=5432
+DB_DATABASE=postgres
+DB_USERNAME=
+DB_PASSWORD=
+DB_SSLMODE=require
+```
+
+```ini
+DB_DSN=postgres://username:password@pooled.db.prisma.io:5432/postgres?sslmode=require
+```
+
+::: warning 连接池代理
+未设置 `dsn` 时，Goravel 会为每个 PostgreSQL 连接添加 `timezone` 和 `search_path` 参数。 如果连接池代理不接受 `search_path` 作为连接参数，就会拒绝连接，因此通过这类代理连接时请设置 `dsn`。
+:::
+
+示例中的主机来自 [Prisma Postgres](https://www.prisma.io/postgres) 数据库：`db.prisma.io` 是直连主机，`pooled.db.prisma.io` 是经过连接池的主机。
+
 ## 运行原生 SQL 查询
 
 配置好数据库连接后，你就可以使用 `facades.DB()` 来运行查询。 `facades.DB()` 提供了多种方法用于运行查询：`Select`、`Insert`、`Update`、`Delete` 和 `Statement`。

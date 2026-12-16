@@ -55,6 +55,49 @@ import "github.com/goravel/framework/contracts/database"
 
 We have added two keys, `read` and `write`, in the database configuration. `192.168.1.1` will be used as the "read" connection host, and `192.168.1.2` will be used as the "write" connection host. These two connections will share the configurations in the `mysql` array, such as the database prefix and character encoding. If there are multiple values in the `read` or `write` arrays, Goravel will randomly select the database host for each connection.
 
+### Connecting To A Hosted Database
+
+A hosted database usually gives you a single connection string, and it often accepts only TLS connections. Set the `dsn` key to connect with that string. When `dsn` is not empty, Goravel connects with it as written, whichever database driver you use, and does not read `host`, `port`, `database`, `username` or `password`:
+
+```go
+// config/database.go
+"dsn": config.Env("DB_DSN", ""),
+```
+
+```ini
+DB_DSN=<the connection string from your database provider>
+```
+
+The format of the string depends on the driver, so use the one your provider documents for your database type. When `DB_DSN` is empty, Goravel falls back to the `host`, `port`, `database`, `username` and `password` keys.
+
+#### PostgreSQL
+
+The generated `config/database.go` sets `sslmode` to `disable` for the `postgres` connection, so a PostgreSQL database that accepts only TLS refuses the connection. Either put `sslmode` in the `dsn` string, or read it from an environment variable:
+
+```go
+// config/database.go
+"sslmode": config.Env("DB_SSLMODE", "disable"),
+```
+
+```ini
+DB_HOST=db.prisma.io
+DB_PORT=5432
+DB_DATABASE=postgres
+DB_USERNAME=
+DB_PASSWORD=
+DB_SSLMODE=require
+```
+
+```ini
+DB_DSN=postgres://username:password@pooled.db.prisma.io:5432/postgres?sslmode=require
+```
+
+::: warning Connection poolers
+Without `dsn`, Goravel adds `timezone` and `search_path` to every PostgreSQL connection. A connection pooler that does not accept `search_path` as a connection parameter refuses the connection, so set `dsn` when you connect through one.
+:::
+
+The hosts in these examples belong to a [Prisma Postgres](https://www.prisma.io/postgres) database: `db.prisma.io` is its direct host and `pooled.db.prisma.io` is its pooled host.
+
 ## Running Native SQL Queries
 
 After configuring the database connection, you can use `facades.DB()` to run queries. `facades.DB()` provides various methods for running queries: `Select`, `Insert`, `Update`, `Delete`, and `Statement`.
