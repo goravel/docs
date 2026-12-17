@@ -2,6 +2,12 @@
 
 This is goravel official document.
 
+## Project Status
+
+Laravel has released [Laravel for Go](https://laravel.com/go), which brings Laravel's structure to Go. That's the goal Goravel started with.
+
+Goravel continues to be maintained. We fix bugs, and new features are still welcome from the community: open a pull request and we'll review it. The details are in [Project Status](https://www.goravel.dev/getting-started/installation.html#project-status).
+
 ## Contributing
 
 We welcome contributions to the Goravel documentation. The guide to writing a page is a page in the docs themselves, so it can show every feature of the theme as it renders:

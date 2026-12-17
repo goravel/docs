@@ -1,5 +1,13 @@
 # 安装
 
+## 项目状态 {#project-status}
+
+Laravel 已正式发布 [Laravel for Go](https://laravel.com/go)，把 Laravel 的结构带到了 Go，这也正是 Goravel 最初的目标。
+
+Goravel 会继续维护。每个版本发布后的 [12 个月](../prologue/releases.md#支持策略)内，我们都会修复 Bug。我们依然欢迎社区贡献新功能，提交 PR 后我们会进行审阅。
+
+如果你在使用 Goravel 并愿意参与维护，欢迎加入我们。提交 PR 的方式请参阅[贡献指南](../prologue/contributions.md)。
+
 ## 服务要求
 
 - Golang >= 1.25

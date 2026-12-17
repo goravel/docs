@@ -28,6 +28,8 @@ const zh_CN: Dict = {
   'Routing, an ORM, validation, queues, events and cache, in one framework.':
     '路由、ORM、验证、队列、事件与缓存，尽在一个框架之中。',
   'Get started': '快速开始',
+  'Project status': '项目状态',
+  'Laravel for Go is now official, and Goravel continues to be maintained.': 'Laravel for Go 已正式发布，Goravel 仍会继续维护。',
   'Compare with Laravel': '与 Laravel 对比',
   'Start with the core.': '从核心开始。',
   'facades installed': '个门面已安装',
@@ -90,7 +92,7 @@ const zh_CN: Dict = {
   'Join Discord': '加入 Discord',
   'Questions and discussion': '提问与讨论',
   Sponsor: '赞助',
-  'Features earn a T‑shirt': '贡献功能可获得 T 恤'
+  'New features are reviewed': '新功能审阅后合并'
 }
 
 const DICTS: Record<string, Dict> = { zh_CN }
