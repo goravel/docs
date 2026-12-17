@@ -91,12 +91,12 @@ func (r *OrderShipped) Via(notifiable notification.Notifiable) []string {
 
 根据返回的通道，通知必须实现对应的数据方法：
 
-| 通道       | 接口                    | 方法                                                                                              | 收件人看到什么                     |
-| ---------- | ----------------------- | ------------------------------------------------------------------------------------------------- | ---------------------------------- |
-| `mail`     | `MailableNotification`  | `ToMail(notifiable notification.Notifiable) notification.MailMessage`                             | 邮箱里的一封邮件                   |
-| `database` | `DatabaseNotification`  | `ToDatabase(notifiable notification.Notifiable) map[string]any`                                   | 应用读回的通知列表中的一行         |
-| `slack` | `github.com/goravel/slack/contracts` 中的 `contracts.Notification` | `ToSlack(notifiable notification.Notifiable) contracts.Message` | Slack 频道或私信中的消息 |
-| 自定义     | —                       | 由你的[自定义通道](#自定义通道)实现定义                                                           | 该通道发送的内容                   |
+| 通道       | 接口                                                               | 方法                                                                  | 收件人看到什么             |
+| ---------- | ------------------------------------------------------------------ | --------------------------------------------------------------------- | -------------------------- |
+| `mail`     | `MailableNotification`                                             | `ToMail(notifiable notification.Notifiable) notification.MailMessage` | 邮箱里的一封邮件           |
+| `database` | `DatabaseNotification`                                             | `ToDatabase(notifiable notification.Notifiable) map[string]any`       | 应用读回的通知列表中的一行 |
+| `slack`    | `github.com/goravel/slack/contracts` 中的 `contracts.Notification` | `ToSlack(notifiable notification.Notifiable) contracts.Message`       | Slack 频道或私信中的消息   |
+| 自定义     | —                                                                  | 由你的[自定义通道](#自定义通道)实现定义                               | 该通道发送的内容           |
 
 `slack` 通道来自 [Slack 扩展包](https://github.com/goravel/slack)。其接口定义在 `github.com/goravel/slack/contracts`。
 
@@ -143,12 +143,12 @@ func (r *User) RouteNotificationFor(channel string) any {
 
 地址类型因通道而异：
 
-| 通道       | 接受的类型                                                           |
-| ---------- | -------------------------------------------------------------------- |
+| 通道       | 接受的类型                                                                       |
+| ---------- | -------------------------------------------------------------------------------- |
 | `mail`     | `string`（单个地址）、`[]string`（多个地址）、`map[string]string`（地址 → 名称） |
-| `database` | `string`（模型主键；数字 ID 会自动转换）                             |
-| `slack` | `string`（频道名，如 `#general`，或私信用户 ID） |
-| 自定义     | 你的[自定义通道](#自定义通道)能理解的任意类型                        |
+| `database` | `string`（模型主键；数字 ID 会自动转换）                                         |
+| `slack`    | `string`（频道名，如 `#general`，或私信用户 ID）                                 |
+| 自定义     | 你的[自定义通道](#自定义通道)能理解的任意类型                                    |
 
 `RouteNotificationForMail` 直接返回 `map[string]string` 的地址 → 名称映射，`RouteNotificationForDatabase` 返回字符串形式的主键，因此带类型的路由不会让地址格式出现偏差。
 
@@ -507,9 +507,9 @@ func (c *NotificationController) Unread(ctx http.Context) http.Response {
 
 ## 自定义通道
 
-当内置的 `mail` 和 `database` 通道不满足需求时——短信、推送等——自己实现 `Channel` 接口并通过 `Extend` 注册：
-
 Slack 请使用 [Slack 扩展包](https://github.com/goravel/slack)。它提供 `slack` 通道、`ToSlack` 接口和 `RouteNotificationForSlack` 路由，并通过 Slack Web API 发送消息。
+
+当内置的 `mail` 和 `database` 通道不满足需求时——短信、推送等——自己实现 `Channel` 接口并通过 `Extend` 注册：
 
 ```go
 package channels

@@ -91,12 +91,12 @@ func (r *OrderShipped) Via(notifiable notification.Notifiable) []string {
 
 Depending on the channels returned, the notification must implement the corresponding payload methods:
 
-| Channel    | Contract                | Method                                                                                              | What The Recipient Sees                   |
-| ---------- | ----------------------- | --------------------------------------------------------------------------------------------------- | ----------------------------------------- |
-| `mail`     | `MailableNotification`  | `ToMail(notifiable notification.Notifiable) notification.MailMessage`                               | A message in their mailbox                |
-| `database` | `DatabaseNotification`  | `ToDatabase(notifiable notification.Notifiable) map[string]any`                                     | A row in the inbox list your app reads    |
-| `slack` | `contracts.Notification` in `github.com/goravel/slack/contracts` | `ToSlack(notifiable notification.Notifiable) contracts.Message` | A message in a Slack channel or direct message |
-| custom     | —                       | Defined by your [custom channel](#custom-channels) implementation                                   | Whatever that channel sends               |
+| Channel    | Contract                                                         | Method                                                                | What The Recipient Sees                        |
+| ---------- | ---------------------------------------------------------------- | --------------------------------------------------------------------- | ---------------------------------------------- |
+| `mail`     | `MailableNotification`                                           | `ToMail(notifiable notification.Notifiable) notification.MailMessage` | A message in their mailbox                     |
+| `database` | `DatabaseNotification`                                           | `ToDatabase(notifiable notification.Notifiable) map[string]any`       | A row in the inbox list your app reads         |
+| `slack`    | `contracts.Notification` in `github.com/goravel/slack/contracts` | `ToSlack(notifiable notification.Notifiable) contracts.Message`       | A message in a Slack channel or direct message |
+| custom     | —                                                                | Defined by your [custom channel](#custom-channels) implementation     | Whatever that channel sends                    |
 
 The `slack` channel comes from the [Slack package](https://github.com/goravel/slack). Its contracts live in `github.com/goravel/slack/contracts`.
 
@@ -143,12 +143,12 @@ func (r *User) RouteNotificationFor(channel string) any {
 
 The address type is channel-specific:
 
-| Channel    | Accepted types                                                       |
-| ---------- | -------------------------------------------------------------------- |
+| Channel    | Accepted types                                                                                   |
+| ---------- | ------------------------------------------------------------------------------------------------ |
 | `mail`     | `string` (single address), `[]string` (multiple addresses), `map[string]string` (address → name) |
-| `database` | `string` (model primary key; numeric IDs are auto-converted)         |
-| `slack` | `string` (channel name such as `#general`, or user ID for a DM) |
-| custom     | Any type your [custom channel](#custom-channels) understands         |
+| `database` | `string` (model primary key; numeric IDs are auto-converted)                                     |
+| `slack`    | `string` (channel name such as `#general`, or user ID for a DM)                                  |
+| custom     | Any type your [custom channel](#custom-channels) understands                                     |
 
 `RouteNotificationForMail` returns the `map[string]string` address → name mapping directly, and `RouteNotificationForDatabase` returns the primary key as a `string`, so the typed routes never leave the address shape to chance.
 
@@ -507,9 +507,9 @@ func (c *NotificationController) Unread(ctx http.Context) http.Response {
 
 ## Custom Channels
 
-When the built-in `mail` and `database` channels don't fit your use case — SMS, push, etc. — implement the `Channel` contract yourself and register it with `Extend`:
-
 For Slack, use the [Slack package](https://github.com/goravel/slack). It provides the `slack` channel, the `ToSlack` contract and `RouteNotificationForSlack` routing through the Slack Web API.
+
+When the built-in `mail` and `database` channels don't fit your use case — SMS, push, etc. — implement the `Channel` contract yourself and register it with `Extend`:
 
 ```go
 package channels
