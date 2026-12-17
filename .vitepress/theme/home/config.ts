@@ -246,7 +246,7 @@ export const FOOTER = [
     title: 'Project',
     items: [
       ['Release Notes', '/prologue/releases.html'],
-      ['Upgrading To v1.18', '/upgrade/v1.18.html'],
+      ['Upgrading To v1.19', '/upgrade/v1.19.html'],
       ['Compare With Laravel', '/prologue/compare-with-laravel.html'],
       ['Contribution Guide', '/prologue/contributions.html'],
       ['Privacy Policy', '/prologue/privacy.html']

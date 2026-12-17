@@ -20,8 +20,8 @@ Goravel 提供了一套非常简单易用的数据库交互方式，开发者可
 使用 `make:model` 命令创建模型：
 
 ```shell
-./artisan make:model User
-./artisan make:model user/User
+go run . artisan make:model User
+go run . artisan make:model user/User
 ```
 
 创建的模型文件位于 `app/models/user.go` 文件中，内容如下：
@@ -95,10 +95,10 @@ func (r *UserData) Scan(value any) (err error) {
 #### 根据数据表创建模型
 
 ```shell
-./artisan make:model --table=users User
+go run . artisan make:model --table=users User
 
 # 如果 Model 已存在可以使用 -f 选项强制覆盖
-./artisan make:model --table=users -f User
+go run . artisan make:model --table=users -f User
 ```
 
 如果数据表中有字段类型框架无法识别，可以在 `bootstrap/app.go::WithCallback` 函数中调用 `facades.Schema().Extend()` 方法扩展字段类型：
@@ -260,9 +260,12 @@ facades.Orm().Query().WithoutGlobalScopes("name").Get(&users)
 | Context                     | [注入 Context](#注入-context)     |
 | Count                       | [计数](#计数)                     |
 | Create                      | [创建数据](#创建)                   |
+| CrossJoin                   | [Join 查询](#join-查询)           |
 | Cursor                      | [游标](#游标)                     |
 | Delete                      | [删除数据](#删除)                   |
+| Decrement                   | [Increment / Decrement](#increment-decrement) |
 | Distinct                    | [过滤重复](#过滤重复)                 |
+| DoesntExist                 | [数据是否存在](#数据是否存在)             |
 | Driver                      | [获取当前驱动](#获取当前驱动)             |
 | Exec                        | [执行原生更新 SQL](#执行原生更新-sql)     |
 | Exists                      | [数据是否存在](#数据是否存在)             |
@@ -278,6 +281,8 @@ facades.Orm().Query().WithoutGlobalScopes("name").Get(&users)
 | Group                       | [Group 查询](#group-by-having)  |
 | Having                      | [Having 查询](#group-by-having) |
 | Join                        | [Join 查询](#join-查询)           |
+| Latest                      | [排序](#排序)                     |
+| LeftJoin                    | [Join 查询](#join-查询)           |
 | Limit                       | [Limit 查询](#指定查询数量)         |
 | LockForUpdate               | [悲观锁](#悲观锁)                   |
 | Max                         | [最大值](#聚合)                    |
@@ -287,6 +292,7 @@ facades.Orm().Query().WithoutGlobalScopes("name").Get(&users)
 | Order                       | [排序](#排序)                     |
 | OrderBy                     | [排序](#排序)                     |
 | OrderByDesc                 | [排序](#排序)                     |
+| Increment                   | [Increment / Decrement](#increment-decrement) |
 | InRandomOrder               | [排序](#排序)                     |
 | OrWhere                     | [查询条件](#where-条件)             |
 | OrWhereNotIn                | [查询条件](#where-条件)             |
@@ -301,6 +307,7 @@ facades.Orm().Query().WithoutGlobalScopes("name").Get(&users)
 | Pluck                       | [查询单列](#查询单列)                 |
 | Raw                         | [执行原生查询 SQL](#执行原生查询-sql)     |
 | Restore                     | [恢复软删除](#恢复软删除)               |
+| RightJoin                   | [Join 查询](#join-查询)           |
 | Rollback                    | [手动回滚事务](#事务)                 |
 | Save                        | [保存修改](#在现有模型基础上进行更新)         |
 | SaveQuietly                 | [静默的保存单个模型](#静默的保存单个模型)       |
@@ -314,6 +321,8 @@ facades.Orm().Query().WithoutGlobalScopes("name").Get(&users)
 | ToRawSql                    | [获取 SQL](#获取-sql)             |
 | Update                      | [更新单个字段](#更新)                 |
 | UpdateOrCreate              | [更新或创建一条数据](#更新或创建一条数据)       |
+| Value                       | [查询单列](#查询单列)                 |
+| When                        | [When 条件](#when-条件)             |
 | Where                       | [查询条件](#where-条件)             |
 | WhereAll                    | [查询条件](#where-条件)             |
 | WhereAny                    | [查询条件](#where-条件)             |
@@ -328,6 +337,7 @@ facades.Orm().Query().WithoutGlobalScopes("name").Get(&users)
 | WhereJsonDoesntContain      | [查询条件](#where-条件)             |
 | WhereJsonDoesntContainKey   | [查询条件](#where-条件)             |
 | WhereJsonLength             | [查询条件](#where-条件)             |
+| WithCount                   | [关联记录计数](relationships.md#关联记录计数) |
 | WithoutEvents               | [静默事件](#静默事件)                 |
 | WithTrashed                 | [查询软删除](#查询软删除)               |
 
@@ -474,6 +484,25 @@ err := facades.Orm().Query().FirstOrFail(&user)
 // if errors.Is(err, errors.OrmRecordNotFound) {}
 ```
 
+### When 条件
+
+`When` 只在条件为 true 时应用回调。可选的第三个参数在条件为 false 时运行：
+
+```go
+var users []models.User
+facades.Orm().Query().Model(&models.User{}).When(minAge > 0, func(query orm.Query) orm.Query {
+  return query.Where("age >= ?", minAge)
+}).Get(&users)
+
+facades.Orm().Query().Model(&models.User{}).When(filter.Name != "", func(query orm.Query) orm.Query {
+  return query.WhereLike("name", "%"+filter.Name+"%")
+}, func(query orm.Query) orm.Query {
+  return query.OrderByDesc("id")
+}).Get(&users)
+```
+
+不传 false 回调时，条件为 false 不会改变查询。
+
 ### Where 条件
 
 ```go
@@ -534,6 +563,18 @@ facades.Orm().Query().OrWhereJsonLength('options->languages', 1).First(&user)
 facades.Orm().Query().OrWhereJsonLength('options->languages > ?', 1).First(&user)
 ```
 
+#### 列分组
+
+`WhereAll`、`WhereAny` 和 `WhereNone` 可以把同一个比较应用到多个列：
+
+```go
+var users []models.User
+facades.Orm().Query().Model(&models.User{}).WhereAll([]string{"name", "email"}, "=", "goravel").Get(&users)
+// SELECT * FROM `users` WHERE `name` = 'goravel' AND `email` = 'goravel';
+```
+
+`WhereAny` 用 `OR` 连接各列。`WhereNone` 对每个比较取反。更多示例参见上方的 [Where 条件](#where-条件)。
+
 ### 指定查询数量
 
 ```go
@@ -565,6 +606,12 @@ facades.Orm().Query().Where("name", "tom").OrderByDesc("sort").Get(&users)
 
 facades.Orm().Query().Where("name", "tom").InRandomOrder().Get(&users)
 // SELECT * FROM `users` WHERE name = 'tom' ORDER BY RAND();
+
+facades.Orm().Query().Model(&models.User{}).Latest().Get(&users)
+// SELECT * FROM `users` ORDER BY `created_at` DESC;
+
+facades.Orm().Query().Model(&models.User{}).Latest("updated_at").Get(&users)
+// SELECT * FROM `users` ORDER BY `updated_at` DESC;
 ```
 
 ### 分页
@@ -583,6 +630,14 @@ facades.Orm().Query().Paginate(1, 10, &users, &total)
 var ages []int64
 facades.Orm().Query().Model(&models.User{}).Pluck("age", &ages)
 // SELECT `age` FROM `users`;
+```
+
+`Value` 返回第一条匹配记录的第一列值：
+
+```go
+var name string
+err := facades.Orm().Query().Model(&models.User{}).Where("id", 1).Value("name", &name)
+// SELECT `name` FROM `users` WHERE `id` = 1 LIMIT 1;
 ```
 
 ### 指定表查询
@@ -661,6 +716,23 @@ type Result struct {
 var result Result
 facades.Orm().Query().Model(&models.User{}).Select("users.name", "emails.email").Join("left join emails on emails.user_id = users.id").Scan(&result)
 // SELECT users.name, emails.email FROM `users` LEFT JOIN emails ON emails.user_id = users.id;
+```
+
+`LeftJoin`、`RightJoin` 和 `CrossJoin` 会自动添加关键字，因此参数从表和条件开始：
+
+```go
+facades.Orm().Query().Model(&models.User{}).
+  Select("users.name", "posts.title").
+  LeftJoin("posts ON posts.user_id = users.id").
+  Scan(&result)
+
+facades.Orm().Query().Model(&models.User{}).
+  RightJoin("posts ON posts.user_id = users.id").
+  Scan(&result)
+
+facades.Orm().Query().Model(&models.User{}).
+  CrossJoin("roles").
+  Scan(&result)
 ```
 
 ### 创建
@@ -772,6 +844,20 @@ facades.Orm().Query().UpdateOrCreate(&user, models.User{Name: "name"}, models.Us
 // INSERT INTO `users` (`created_at`,`updated_at`,`deleted_at`,`name`,`avatar`) VALUES ('2023-03-11 10:11:08.869','2023-03-11 10:11:08.869',NULL,'name','avatar');
 // UPDATE `users` SET `name`='name',avatar`='avatar',`updated_at`='2023-03-11 10:11:08.881' WHERE users`.`deleted_at` IS NULL AND `id` = 1;
 ```
+
+### Increment / Decrement
+
+`Increment` 和 `Decrement` 在一次查询中修改数字列。第二个参数是数量，默认为 `1`：
+
+```go
+err := facades.Orm().Query().Model(&models.User{}).Where("id", 1).Increment("votes")
+// UPDATE `users` SET `votes`=votes + 1,`updated_at`='...' WHERE `id` = 1;
+
+err := facades.Orm().Query().Model(&models.User{}).Where("id", 1).Increment("votes", 3)
+err := facades.Orm().Query().Model(&models.User{}).Where("id", 1).Decrement("votes", 2)
+```
+
+当查询包含带主键的模型时，该列和 `updated_at` 也会在内存中更新。不支持 `data->votes` 这样的 JSON 路径列。
 
 ### 删除
 
@@ -887,6 +973,12 @@ num := res.RowsAffected
 
 ```go
 exists, err := facades.Orm().Query().Model(&models.User{}).Where("name", "tom").Exists()
+```
+
+`DoesntExist` 在没有匹配行时返回 true：
+
+```go
+empty, err := facades.Orm().Query().Model(&models.User{}).Where("name", "tom").DoesntExist()
 ```
 
 ### 恢复软删除
@@ -1073,8 +1165,8 @@ func (u *User) DispatchesEvents() map[contractsorm.EventType]func(contractsorm.E
 如果在一个模型上监听了多个事件，可以使用观察者来将这些监听器组织到一个单独的类中。 观察者类的方法名映射到你希望监听的事件。 受影响的模会传入到方法中。 `make:observer` Artisan 命令可以快速建立新的观察者类：
 
 ```shell
-./artisan make:observer UserObserver
-./artisan make:observer user/UserObserver
+go run . artisan make:observer UserObserver
+go run . artisan make:observer user/UserObserver
 ```
 
 此命令将在 `app/observers` 文件夹放置新的观察者类。 如果这个目录不存在，Artisan 将替你创建。 观察者结构如下：

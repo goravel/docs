@@ -9,7 +9,8 @@ export const LINKS = {
 }
 
 export const VERSIONS = [
-  { text: 'v1.18', note: 'Latest', link: 'https://www.goravel.dev/', selected: true },
+  { text: 'v1.19', note: 'Latest', link: 'https://www.goravel.dev/', selected: true },
+  { text: 'v1.18', link: 'https://v118.goravel.dev/' },
   { text: 'v1.17', link: 'https://v117.goravel.dev/' },
   { text: 'v1.16', link: 'https://v116.goravel.dev/' }
 ]

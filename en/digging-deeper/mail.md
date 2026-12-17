@@ -2,13 +2,15 @@
 
 ## Introduction
 
-Goravel can use `facades.Mail()` to easily send mail locally.
+Goravel sends mail through `facades.Mail()`. The facade builds one message where you send it, with no class to create. A `Mailable` keeps a message and its data in a struct of its own. That suits a message the application sends from several places. Either form can be sent immediately or placed on the queue.
 
 ## Configuration
 
 Before sending an email, you need to configure the `config/mail.go` configuration file.
 
 ## Send Mail
+
+`Send()` delivers the message in the current request, built from the chain of `To`, `Subject`, `Content` and the other methods:
 
 ```go
 import "github.com/goravel/framework/mail"
@@ -35,6 +37,8 @@ err := facades.Mail().To([]string{"example@example.com"}).
 ```
 
 ## Send Mail By Queue
+
+`Queue()` takes the same chain as `Send()` and hands the message to a queue worker instead of sending it now:
 
 ```go
 import "github.com/goravel/framework/mail"
@@ -66,7 +70,7 @@ err := facades.Mail().To([]string{"example@example.com"}).
 
 ## Setting Sender
 
-Framework uses `MAIL_FROM_ ADDRESS` and `MAIL_FROM_ NAME` in the `config/mail.go` configuration file as global senders. You can also customize the sender, but you need to note that the mail address needs to be consistent with the configured STMP:
+`From()` overrides the global sender for one message. The framework reads `MAIL_FROM_ADDRESS` and `MAIL_FROM_NAME` from the `config/mail.go` configuration file as global senders. You can also customize the sender, but you need to note that the mail address needs to be consistent with the configured SMTP:
 
 ```go
 import "github.com/goravel/framework/mail"
@@ -216,3 +220,28 @@ You can also register custom template engines in the configuration:
     },
 }
 ```
+
+## Testing
+
+Use the Mail fake to record sent and queued mail instead of delivering it:
+
+```go
+func (s *ExampleTestSuite) TestInvoicePaidSendsMail() {
+  fake := facades.Mail().Fake()
+  s.T().Cleanup(fake.Reset)
+
+  s.Http(s.T()).Post("/invoices/1/pay", nil).AssertOk()
+
+  s.True(fake.AssertSent(func(m mail.Message) bool {
+    return m.HasTo("ana@example.com") && m.Subject == "Invoice paid"
+  }))
+  s.True(fake.AssertSentCount(1))
+  s.True(fake.AssertNothingQueued())
+}
+```
+
+`AssertSent` and `AssertQueued` take a function that receives the recorded `mail.Message`. Use `HasTo`, `HasCc`, `HasBcc` and `HasAttachment` to check recipients and attachments. `AssertNothingSent`, `AssertNothingQueued`, `AssertNothingOutgoing`, `AssertSentCount` and `AssertQueuedCount` cover the rest.
+
+The fake records mail sent through the facade and through [mail notifications](notifications.md#mail-notifications). The message holds the rendered HTML and text, so you can assert on content after the views ran.
+
+A fake records each mail instead of delivering it, and `t.Cleanup(fake.Reset)` restores the real mailer when the test ends.
