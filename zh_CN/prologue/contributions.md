@@ -129,6 +129,9 @@ Goravel 的 GitHub issue 不提供 Goravel 的帮助或支持。 你可以通过
 | [goravel/mysql](https://github.com/goravel/mysql)                     | Database 模块 MySQL 驱动                                                                                                                        |
 | [goravel/sqlserver](https://github.com/goravel/sqlserver)             | Database 模块 SQLServer 驱动                                                                                                                    |
 | [goravel/sqlite](https://github.com/goravel/sqlite)                   | Database 模块 SQLite 驱动                                                                                                                       |
+| [goravel/kafka](https://github.com/goravel/kafka)                     | Queue 模块 Kafka 驱动                                                                                                                           |
+| [goravel/slack](https://github.com/goravel/slack)                     | Notification 模块 Slack 通道                                                                                                                    |
+| [goravel/inertia](https://github.com/goravel/inertia)                 | Goravel 的 Inertia.js 适配器                                                                                                                    |
 | [goravel/.github](https://github.com/goravel/.github) | [社区健康文件](https://docs.github.com/en/communities/setting-up-your-project-for-healthy-contributions/creating-a-default-community-health-file) |
 
 ## Agent 技能

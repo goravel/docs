@@ -31,6 +31,7 @@ Pick the driver by where the work should run:
 - `sync` executes the job inline in the current process, which suits tests and local runs.
 - `database` keeps jobs in the SQL database the application already runs, with no extra service.
 - The [Redis package](https://github.com/goravel/redis) is for throughput, when job volume outgrows the database table.
+- The [Kafka package](https://github.com/goravel/kafka) runs jobs on Kafka and receives messages in batches.
 
 ### Sync Driver
 
@@ -44,7 +45,7 @@ To use the `database` driver, you need to create a database table to store tasks
 
 If the current driver cannot meet your needs, you can customize the driver. You need to implement the [Driver](https://github.com/goravel/framework/blob/master/contracts/queue/driver.go#L14) interface in `contracts/queue/driver.go`.
 
-The official implementation of the `Redis` driver, you can refer to [Redis Driver](https://github.com/goravel/redis) to implement your own custom driver.
+Official implementations are the [Redis driver](https://github.com/goravel/redis) and the [Kafka driver](https://github.com/goravel/kafka). Refer to them when you implement your own custom driver.
 
 After implementing the custom driver, you can add the configuration to `config/queue.go`:
 

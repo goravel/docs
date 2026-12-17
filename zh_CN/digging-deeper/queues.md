@@ -31,6 +31,7 @@ err := facades.Queue().Job(&jobs.Test{}, []queue.Arg{
 - `sync` 在当前进程中直接执行任务，适合测试和本地运行。
 - `database` 把任务放在应用已有的 SQL 数据库中，不需要额外服务。
 - [Redis 扩展包](https://github.com/goravel/redis)用于吞吐量，当任务量超出数据库表的能力时使用。
+- [Kafka 扩展包](https://github.com/goravel/kafka)在 Kafka 上运行任务，并批量接收消息。
 
 ### 同步驱动
 
@@ -44,7 +45,7 @@ err := facades.Queue().Job(&jobs.Test{}, []queue.Arg{
 
 如果当前驱动无法满足需求，你可以自定义驱动。 需要实现 `contracts/queue/driver.go` 中的 [Driver](https://github.com/goravel/framework/blob/master/contracts/queue/driver.go#L14) 接口。
 
-官方实现了 `Redis` 驱动，你可以参考 [Redis Driver](https://github.com/goravel/redis) 实现自己的自定义驱动。
+官方实现有 [Redis 驱动](https://github.com/goravel/redis) 和 [Kafka 驱动](https://github.com/goravel/kafka)，实现自定义驱动时可以参考。
 
 自定义驱动实现后，可以添加配置到 `config/queue.go` 中：
 

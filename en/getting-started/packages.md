@@ -8,6 +8,8 @@ Here you can find packages that extend Goravel. To add your own, open a PR again
 
 | Package | Description | Test Coverage |
 | --------------------------------------------------------------------------------- | --------------------------------------------- | ------------- |
+| [goravel/slack](https://github.com/goravel/slack) | A Slack notification channel for `facades.Notification()` | 98.4% |
+| [goravel/inertia](https://github.com/goravel/inertia) | The Inertia.js adapter for Goravel | 88.7% |
 | [goravel/gin](https://github.com/goravel/gin) | The Gin driver for `facades.Route()` | 83.1% |
 | [goravel/fiber](https://github.com/goravel/fiber) | The Fiber driver for `facades.Route()` | 81.0% |
 | [goravel/openai](https://github.com/goravel/openai) | An OpenAI driver for `facades.AI()` | 80.4% |
@@ -16,6 +18,7 @@ Here you can find packages that extend Goravel. To add your own, open a PR again
 | [goravel/redis](https://github.com/goravel/redis) | A Redis disk driver for `facades.Cache()` | 79.1% |
 | [goravel/s3](https://github.com/goravel/s3) | A S3 disk driver for `facades.Storage()` | 77.8% |
 | [goravel/oss](https://github.com/goravel/oss) | A OSS disk driver for `facades.Storage()` | 76.5% |
+| [goravel/kafka](https://github.com/goravel/kafka) | The Kafka driver for `facades.Queue()` | 74.9% |
 | [goravel/installer](https://github.com/goravel/installer) | Goravel installer | 76.2% |
 | [goravel/postgres](https://github.com/goravel/postgres) | A Postgres database driver | 73.7% |
 | [goravel/anthropic](https://github.com/goravel/anthropic) | An Anthropic driver for `facades.AI()` | 73.3% |

@@ -8,6 +8,8 @@ aside: false
 
 | 包                                                                                       | 介绍                              | 测试覆盖率               |
 | --------------------------------------------------------------------------------------- | ------------------------------- | --------------------- |
+| [goravel/slack](https://github.com/goravel/slack)                                       | `facades.Notification()` 模块 Slack 通道 | 98.4% |
+| [goravel/inertia](https://github.com/goravel/inertia)                                   | Goravel 的 Inertia.js 适配器        | 88.7% |
 | [goravel/gin](https://github.com/goravel/gin)                                           | `facades.Route()` 模块 Gin 驱动     | 83.1% |
 | [goravel/fiber](https://github.com/goravel/fiber)                                       | `facades.Route()` 模块 Fiber 驱动   | 81.0% |
 | [goravel/openai](https://github.com/goravel/openai)                                     | `facades.AI()` 模块 OpenAI 驱动     | 80.4% |
@@ -16,6 +18,7 @@ aside: false
 | [goravel/redis](https://github.com/goravel/redis)                                       | `facades.Cache()` 模块 Redis 驱动   | 79.1% |
 | [goravel/s3](https://github.com/goravel/s3)                                             | `facades.Storage()` 模块 S3 驱动    | 77.8% |
 | [goravel/oss](https://github.com/goravel/oss)                                           | `facades.Storage()` 模块 Oss 驱动   | 76.5% |
+| [goravel/kafka](https://github.com/goravel/kafka)                                       | `facades.Queue()` 模块 Kafka 驱动   | 74.9% |
 | [goravel/installer](https://github.com/goravel/installer)                               | Goravel 安装器                     | 76.2% |
 | [goravel/postgres](https://github.com/goravel/postgres)                                 | Postgres 数据库驱动                  | 73.7% |
 | [goravel/anthropic](https://github.com/goravel/anthropic)                               | `facades.AI()` 模块 Anthropic 驱动   | 73.3% |
