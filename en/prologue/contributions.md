@@ -61,7 +61,6 @@ Goravel welcomes rich and diverse contributions from different talents, such as 
 <a href="https://github.com/cceglia" target="_blank"><img src="https://avatars.githubusercontent.com/u/485592?v=4" width="48" height="48"></a>
 <a href="https://github.com/MoussaabBadla" target="_blank"><img src="https://avatars.githubusercontent.com/u/106885435?v=4" width="48" height="48"></a>
 <a href="https://github.com/viftode4" target="_blank"><img src="https://avatars.githubusercontent.com/u/37593074?v=4" width="48" height="48"></a>
-<a href="https://github.com/h2zi" target="_blank"><img src="https://avatars.githubusercontent.com/u/5967335?v=4" width="48" height="48"></a>
 
 </div>
 

@@ -233,7 +233,7 @@ export const CONTRIBUTORS = [
   'vendion', 'tzsk', 'ycb1986', 'BadJacky', 'NiteshSingh17', 'alfanzain', 'oprudkyi', 'zoryamba',
   'oguzhankrcb', 'ChisThanh', 'wyicwx', 'LinboLen', 'president-tuychiyev', 'eddyjj92',
   'codedsultan', 'u-wlkjyy', 'protibimbok', 'darakanoit', 'tinpont', 'JGamboa', 'cceglia',
-  'MoussaabBadla', 'viftode4', 'h2zi'
+  'MoussaabBadla', 'viftode4'
 ]
 
 export const FOOTER = [
