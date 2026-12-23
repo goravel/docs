@@ -39,7 +39,7 @@ The sync driver is the default driver, it will not push tasks to the queue, but 
 
 ### Database Driver
 
-To use the `database` driver, you need to create a database table to store tasks first: [20210101000002_create_jobs_table.go](https://github.com/goravel/goravel/blob/master/database/migrations/20210101000002_create_jobs_table.go). The migration file is located in the `database/migrations` directory by default.
+To use the `database` driver, you need to create a database table to store tasks first: [20210101000001_create_jobs_table.go](https://github.com/goravel/goravel/blob/master/database/migrations/20210101000001_create_jobs_table.go). The migration file is located in the `database/migrations` directory by default.
 
 ### Custom Driver
 
