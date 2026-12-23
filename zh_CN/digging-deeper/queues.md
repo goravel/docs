@@ -39,7 +39,7 @@ err := facades.Queue().Job(&jobs.Test{}, []queue.Arg{
 
 ### 数据库驱动
 
-为使用 `database` 驱动，需要先创建一个数据库表来存储任务：[20210101000002_create_jobs_table.go](https://github.com/goravel/goravel/blob/master/database/migrations/20210101000002_create_jobs_table.go)。 该迁移文件默认在 `database/migrations` 目录下。
+为使用 `database` 驱动，需要先创建一个数据库表来存储任务：[20210101000001_create_jobs_table.go](https://github.com/goravel/goravel/blob/master/database/migrations/20210101000001_create_jobs_table.go)。 该迁移文件默认在 `database/migrations` 目录下。
 
 ### 自定义驱动
 
