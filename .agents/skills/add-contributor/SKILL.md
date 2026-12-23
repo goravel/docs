@@ -36,9 +36,7 @@ Create an HTML anchor tag with the avatar image:
 
 ### 5. Add to Contribution Sections
 
-Use glob patterns to discover all language directories containing the target files:
-- `*/prologue/contributions.md`
-- `.vitepress/theme/home/config.ts`
+Use the glob `*/prologue/contributions.md` to find every language version of the contribution guide.
 
 For each matching file across all languages, insert the HTML snippet into the appropriate section. The HTML snippet is language-agnostic (GitHub URLs and avatars), so the same snippet works in every language.
 
