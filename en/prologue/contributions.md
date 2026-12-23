@@ -131,6 +131,9 @@ You can find or create an issue in [Issue List](https://github.com/goravel/gorav
 | [goravel/mysql](https://github.com/goravel/mysql)                     | The MySQL driver of Database module                                 |
 | [goravel/sqlserver](https://github.com/goravel/sqlserver)             | The SQLServer driver of Database module                             |
 | [goravel/sqlite](https://github.com/goravel/sqlite)                   | The SQLite driver of Database module                                |
+| [goravel/kafka](https://github.com/goravel/kafka)                     | The Kafka driver of Queue module                                    |
+| [goravel/slack](https://github.com/goravel/slack)                     | The Slack channel of Notification module                            |
+| [goravel/inertia](https://github.com/goravel/inertia)                 | The Inertia.js adapter for Goravel                                  |
 | [goravel/.github](https://github.com/goravel/.github)                 | [Community health file](https://docs.github.com/en/communities/setting-up-your-project-for-healthy-contributions/creating-a-default-community-health-file) |
 
 ## Agent Skills

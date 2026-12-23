@@ -54,21 +54,26 @@ value := facades.Cache().Get("goravel", func() any {
 })
 ```
 
+### 在缓存中存储数据
+
+`Put` 把一项数据按给定的时长存入缓存：
+
+```go
+err := facades.Cache().Put("goravel", "value", 5 * time.Second)
+```
+
+如果缓存的过期时间设置为 0， 则缓存将永久有效：
+
+```go
+err := facades.Cache().Put("goravel", "value", 0)
+```
+
 ### 检查缓存项是否存在
+
+`Has` 判断键在存储中是否存在，不读取它的值：
 
 ```go
 bool := facades.Cache().Has("goravel")
-```
-
-### 递增 / 递减值
-
-`Increment` 和 `Decrement` 方法可用于调整缓存中整数项的值。 这两种方法都接受一个可选的第二个参数，指示增加或减少项目值的数量：
-
-```go
-facades.Cache().Increment("key")
-facades.Cache().Increment("key", amount)
-facades.Cache().Decrement("key")
-facades.Cache().Decrement("key", amount)
 ```
 
 ### 获取和存储
@@ -93,20 +98,10 @@ value, err := facades.Cache().RememberForever("goravel", func() (any, error) {
 
 ### 获取并删除
 
+`Pull` 在一次调用中返回数据并把该项从存储中删除：
+
 ```go
 value := facades.Cache().Pull("goravel", "default")
-```
-
-### 在缓存中存储数据
-
-```go
-err := facades.Cache().Put("goravel", "value", 5 * time.Second)
-```
-
-如果缓存的过期时间设置为 0， 则缓存将永久有效：
-
-```go
-err := facades.Cache().Put("goravel", "value", 0)
 ```
 
 ### 只存储没有的数据
@@ -136,6 +131,50 @@ bool := facades.Cache().Forget("goravel")
 ```go
 bool := facades.Cache().Flush()
 ```
+
+### 递增 / 递减值 {#递增--递减值}
+
+`Increment` 和 `Decrement` 方法可用于调整缓存中整数项的值。 这两种方法都接受一个可选的第二个参数，指示增加或减少项目值的数量：
+
+```go
+facades.Cache().Increment("key")
+facades.Cache().Increment("key", amount)
+facades.Cache().Decrement("key")
+facades.Cache().Decrement("key", amount)
+```
+
+## 缓存标签
+
+仪表盘在一个请求里构建二十条报表数据，并为每条缓存十分钟。下一次导入会让这二十条同时过期，而存放在旁边的会话和设置仍然有效。标签可以一次性删除这组数据，而不动存储中的其他内容。
+
+### 用标签分组缓存项
+
+`Tags` 返回存储的一个视图，通过它写入或读取的每一项都会记录在这些名称下：
+
+```go
+cache := facades.Cache().Tags("reports", "daily")
+
+err := cache.Put("summary", reports, 10*time.Minute)
+value := cache.Get("summary")
+
+// 删除任一标签下存储的所有数据。
+cache.Flush()
+```
+
+数据只能通过相同顺序的相同标签访问。`Tags("reports", "daily")` 和 `Tags("daily", "reports")` 是不同的命名空间：
+
+```go
+facades.Cache().Tags("reports", "daily").Put("summary", reports, 10*time.Minute)
+
+// nil：数据存储在其他标签顺序下。
+facades.Cache().Tags("daily", "reports").Get("summary")
+```
+
+### 清空一个标签
+
+对标签视图调用 `Flush()` 会删除其任一标签下存储的所有数据。不带名称的 `Tags()` 会得到一个 `Flush()` 不会触碰的命名空间。
+
+标签可用于 `memory` 驱动和 Redis 驱动。其他驱动需要先实现 `Tags` 才能使用。
 
 ## 原子锁
 
@@ -207,42 +246,17 @@ facades.Cache().Lock("processing").ForceRelease();
 
 ### 实现驱动
 
-实现 `framework/contracts/cache/Driver` 接口，文件可以统一储存到 `app/extensions` 文件夹中（可修改）。
+实现 `contracts/cache.Driver` 接口，文件可以统一储存到 `app/extensions` 文件夹中（可修改）。该接口内嵌 `Repository`，并加入存储级操作：
 
 ```go
-// framework/contracts/cache/Driver
-package cache
-
-import "time"
-
+// framework/contracts/cache/cache.go
 type Driver interface {
-    // Add Driver an item in the cache if the key does not exist.
-    Add(key string, value any, t time.Duration) bool
-    Decrement(key string, value ...int) (int, error)
-    // Forever Driver an item in the cache indefinitely.
-    Forever(key string, value any) bool
-    // Forget Remove an item from the cache.
-    Forget(key string) bool
-    // Flush Remove all items from the cache.
-    Flush() bool
-    // Get Retrieve an item from the cache by key.
-    Get(key string, def ...any) any
-    GetBool(key string, def ...bool) bool
-    GetInt(key string, def ...int) int
-    GetInt64(key string, def ...int64) int64
-    GetString(key string, def ...string) string
-    // Has Check an item exists in the cache.
-    Has(key string) bool
-    Increment(key string, value ...int) (int, error)
+    Repository
+    Docker() (docker.CacheDriver, error)
     Lock(key string, t ...time.Duration) Lock
-    // Put Driver an item in the cache for a given time.
-    Put(key string, value any, t time.Duration) error
-    // Pull Retrieve an item from the cache and delete it.
-    Pull(key string, def ...any) any
-    // Remember Get an item from the cache, or execute the given Closure and store the result.
-    Remember(key string, ttl time.Duration, callback func() (any, error)) (any, error)
-    // RememberForever Get an item from the cache, or execute the given Closure and store the result forever.
-    RememberForever(key string, callback func() (any, error)) (any, error)
+    Tags(names ...string) Repository
     WithContext(ctx context.Context) Driver
 }
 ```
+
+`Repository` 包含 `Get`、`Put`、`Forget`、`Flush`、`Remember` 以及其他数据操作。无法支持标签的驱动可以从 `Tags` 返回自身，但它没有标签隔离：对标签视图调用 `Flush()` 会清空整个存储。完整方法列表参见[接口定义](https://github.com/goravel/framework/blob/master/contracts/cache/cache.go)。

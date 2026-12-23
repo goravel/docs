@@ -2,13 +2,15 @@
 
 ## 简介
 
-Goravel 可以使用 `facades.Mail()` 便捷的在本地发送邮件。
+Goravel 通过 `facades.Mail()` 发送邮件。facade 直接在发送处构建一封邮件，不需要新建类。`Mailable` 把消息和它的数据放在一个独立的结构体中。应用在多处发送同一封邮件时，用 `Mailable` 更合适。两种形式都可以立即发送，也可以放入队列。
 
 ## 配置
 
 在发送邮件前，需要先对 `config/mail.go` 配置文件进行配置。
 
 ## 发送邮件
+
+`Send()` 在当前请求中投递邮件，内容由 `To`、`Subject`、`Content` 等方法链构建：
 
 ```go
 import "github.com/goravel/framework/mail"
@@ -35,6 +37,8 @@ err := facades.Mail().To([]string{"example@example.com"}).
 ```
 
 ## 以队列发送邮件
+
+`Queue()` 接受与 `Send()` 相同的链式调用，但把邮件交给队列工作器而不是现在发送：
 
 ```go
 import "github.com/goravel/framework/mail"
@@ -66,7 +70,7 @@ err := facades.Mail().To([]string{"example@example.com"}).
 
 ## 设置发件人
 
-默认框架会使用 `config/mail.go` 配置文件中的 `MAIL_FROM_ADDRESS` 与 `MAIL_FROM_NAME` 作为全局发件人。 你也可以自定义发件人，但需要注意发送邮箱需要与配置的 STMP 保持一致：
+`From()` 为单封邮件覆盖全局发件人。框架默认使用 `config/mail.go` 配置文件中的 `MAIL_FROM_ADDRESS` 与 `MAIL_FROM_NAME` 作为全局发件人。 你也可以自定义发件人，但需要注意发送邮箱需要与配置的 SMTP 保持一致：
 
 ```go
 import "github.com/goravel/framework/mail"
@@ -216,4 +220,29 @@ facades.Mail().
     },
 }
 ```
+
+## 测试
+
+使用邮件伪对象记录已发送和已排队的邮件，而不是真正投递：
+
+```go
+func (s *ExampleTestSuite) TestInvoicePaidSendsMail() {
+  fake := facades.Mail().Fake()
+  s.T().Cleanup(fake.Reset)
+
+  s.Http(s.T()).Post("/invoices/1/pay", nil).AssertOk()
+
+  s.True(fake.AssertSent(func(m mail.Message) bool {
+    return m.HasTo("ana@example.com") && m.Subject == "Invoice paid"
+  }))
+  s.True(fake.AssertSentCount(1))
+  s.True(fake.AssertNothingQueued())
+}
+```
+
+`AssertSent` 和 `AssertQueued` 接收一个函数，参数是记录下来的 `mail.Message`。使用 `HasTo`、`HasCc`、`HasBcc` 和 `HasAttachment` 检查收件人和附件。`AssertNothingSent`、`AssertNothingQueued`、`AssertNothingOutgoing`、`AssertSentCount` 和 `AssertQueuedCount` 覆盖其余情况。
+
+伪对象会记录通过 facade 和[邮件通知](notifications.md#邮件通知)发送的邮件。消息保存渲染后的 HTML 和文本，因此可以在视图执行后对内容断言。
+
+伪对象记录每次调用而不真正发送，`t.Cleanup(fake.Reset)` 在测试结束时恢复真实邮件器。
 

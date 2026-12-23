@@ -96,8 +96,8 @@ scores := validator.Validated()["scores"].([]int) // []int{1, 2}
 面对更复杂的验证场景，你可以创建一个「表单请求」。 表单请求是一个包含了验证逻辑的自定义请求类。 要创建一个表单请求类，请使用 `make:request` Artisan CLI 命令：
 
 ```go
-./artisan make:request StorePostRequest
-./artisan make:request user/StorePostRequest
+go run . artisan make:request StorePostRequest
+go run . artisan make:request user/StorePostRequest
 ```
 
 该命令生成的表单请求类将被置于 `app/http/requests` 目录中。 如果这个目录不存在，在你运行 `make:request` 命令后将会创建这个目录。 Goravel 生成的每个表单请求都有 `Authorize` 和 `Rules` 方法。 另外可以自定义可选的 `Filters`、`Messages`、`Attributes` 和 `PrepareForValidation` 方法，进行更进一步的操作。
@@ -458,6 +458,8 @@ rules := map[string]any{
 
 `exists` 规则使用 `exists:table,column1,column2,...`。`unique` 规则使用 `unique:table,column,idColumn,except1,except2,...`。这两个规则都支持 `connection.table` 语法作为表参数。
 
+当值为数组或切片时，会逐个检查每个元素：`exists` 要求每个元素都存在于表中，`unique` 要求每个元素都不存在。值按字符串比较，因此数字 ID 和字符串 ID 的行为相同。空数组会让这两个规则都失败。其他参数保持原有含义：`exists` 的表和列，以及 `unique` 的表、列、ID 列和排除值。
+
 `active_url` 规则会执行 DNS 查找 URL 主机。请谨慎在请求热路径上使用它，因为 DNS 解析可能会增加延迟。
 
 ### 已弃用的规则别名
@@ -491,8 +493,8 @@ Goravel 提供了各种有用的验证规则，但是，你可能希望定义自
 让我们使用这个命令生成一个验证字符串是否为大写的规则。 Goravel 会将新规则放在 `app/rules` 目录中。 如果此目录不存在，Goravel 将在你执行 Artisan 命令创建规则时创建它。
 
 ```go
-./artisan make:rule Uppercase
-./artisan make:rule user/Uppercase
+go run . artisan make:rule Uppercase
+go run . artisan make:rule user/Uppercase
 ```
 
 ### 定义自定义规则
@@ -617,8 +619,8 @@ Goravel 提供了各种有用的过滤规则，但是，你可能希望使用自
 要生成新的过滤器对象，你可以使用 `make:filter` Artisan 命令。 让我们使用这个命令生成一个将字符串转换为整数的过滤器。 这个过滤器框架已经内置，这里只是为了示例。 Goravel 会将新过滤器放在 `app/filters` 目录中。 如果此目录不存在，Goravel 将在你执行 Artisan 命令创建过滤器时创建它：
 
 ```go
-./artisan make:filter ToInt
-./artisan make:filter user/ToInt
+go run . artisan make:filter ToInt
+go run . artisan make:filter user/ToInt
 ```
 
 ### 定义自定义过滤器
