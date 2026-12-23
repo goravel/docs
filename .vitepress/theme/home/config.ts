@@ -232,7 +232,8 @@ export const CONTRIBUTORS = [
   'milwad-dev', 'mdanialr', 'KlassnayaAfrodita', 'YlanzinhoY', 'gouguoyin', 'dzham', 'praem90',
   'vendion', 'tzsk', 'ycb1986', 'BadJacky', 'NiteshSingh17', 'alfanzain', 'oprudkyi', 'zoryamba',
   'oguzhankrcb', 'ChisThanh', 'wyicwx', 'LinboLen', 'president-tuychiyev', 'eddyjj92',
-  'codedsultan'
+  'codedsultan', 'u-wlkjyy', 'protibimbok', 'darakanoit', 'tinpont', 'JGamboa', 'cceglia',
+  'MoussaabBadla', 'viftode4', 'h2zi'
 ]
 
 export const FOOTER = [

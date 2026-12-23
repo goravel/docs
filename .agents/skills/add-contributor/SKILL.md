@@ -1,11 +1,11 @@
 ---
 name: add-contributor
-description: "Use when adding a new contributor to the Goravel docs. Fetches GitHub avatar and adds contributor links to all language versions of prologue/contributions.md and index.md"
+description: "Use when adding a new contributor to the Goravel docs. Fetches GitHub avatar and adds contributor links to all language versions of prologue/contributions.md, then adds the username to the homepage list in .vitepress/theme/home/config.ts"
 ---
 
 # Add Contributor Skill
 
-This skill automates adding a new contributor to the Goravel documentation contributor lists across all language versions (`en/`, `zh_CN/`, and any future language directories) of `prologue/contributions.md` and `index.md`.
+This skill automates adding a new contributor to the Goravel documentation contributor lists across all language versions (`en/`, `zh_CN/`, and any future language directories) of `prologue/contributions.md`, and to the homepage contributor list in `.vitepress/theme/home/config.ts`.
 
 ## Workflow
 
@@ -38,7 +38,7 @@ Create an HTML anchor tag with the avatar image:
 
 Use glob patterns to discover all language directories containing the target files:
 - `*/prologue/contributions.md`
-- `*/index.md`
+- `.vitepress/theme/home/config.ts`
 
 For each matching file across all languages, insert the HTML snippet into the appropriate section. The HTML snippet is language-agnostic (GitHub URLs and avatars), so the same snippet works in every language.
 
@@ -46,14 +46,17 @@ For each matching file across all languages, insert the HTML snippet into the ap
 - **Core Developers** section: Insert the new `<a>` tag before the closing `</div>` of the Core Developers block.
 - **Contributors** section: Insert the new `<a>` tag before the closing `</div>` of the Contributors block.
 
-**`{lang}/index.md`:**
-- **Contributors** section: Insert the new `<a>` tag before the closing `</div>` of the contributors block.
+**`.vitepress/theme/home/config.ts`:**
+- **`CONTRIBUTORS`**: Append the bare username after the last entry. The homepage builds profile links and avatars from these usernames.
+- **`CORE_TEAM`**: Add the username too when the person joins the core team.
 
-All contributor `<div>` blocks share the `:class="$style.contributors"` attribute, making them easy to locate across languages regardless of heading text.
+The homepage file is shared by every language and holds no HTML, so no avatar fetch is needed for it.
+
+All contributor `<div>` blocks in the contribution guides share the `:class="$style.contributors"` attribute, making them easy to locate across languages regardless of heading text.
 
 ### 6. Update Documentation
 
-Update all matching files across every language directory and verify the contributor appears correctly in the rendered documentation for each language.
+Update all matching files across every language directory and the homepage file, and verify the contributor appears correctly in the rendered documentation for each language.
 
 ## Implementation Steps
 
@@ -62,8 +65,8 @@ Update all matching files across every language directory and verify the contrib
 3. Fetch user data from GitHub API to get the avatar URL
 4. Create the HTML contributor entry
 5. Use glob `*/prologue/contributions.md` to find all language versions, then insert the entry into the appropriate section (Core Developers or Contributors) of each file
-6. Use glob `*/index.md` to find all language versions, then insert the entry into the Contributors list of each file
-7. Confirm addition in all files across all language directories
+6. Append the bare username to `CONTRIBUTORS` in `.vitepress/theme/home/config.ts`, and to `CORE_TEAM` when the person joins the core team
+7. Confirm the homepage count and addition in every contribution guide across all language directories
 
 ## Example
 
@@ -78,4 +81,4 @@ Update all matching files across every language directory and verify the contrib
 
 **Location in Files:**
 - `{lang}/prologue/contributions.md`: Added to the target section before `</div>` closing tag (all language directories)
-- `{lang}/index.md`: Added to Contributors section before the closing `</div>` (all language directories)
+- `.vitepress/theme/home/config.ts`: Appended to `CONTRIBUTORS` (and `CORE_TEAM` when the person joins the core team)
