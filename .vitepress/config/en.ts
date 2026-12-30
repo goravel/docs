@@ -190,16 +190,16 @@ function sidebarPrologue(): DefaultTheme.SidebarItem[] {
 function sidebarUpgrade(): DefaultTheme.SidebarItem[] {
   return [
     {
+      text: 'Upgrading To v1.20 From v1.19',
+      link: 'v1.20'
+    },
+    {
       text: 'Upgrading To v1.19 From v1.18',
       link: 'v1.19'
     },
     {
       text: 'Upgrading To v1.18 From v1.17',
       link: 'v1.18'
-    },
-    {
-      text: 'Upgrading To v1.17 From v1.16',
-      link: 'v1.17'
     },
     {
       text: 'History',

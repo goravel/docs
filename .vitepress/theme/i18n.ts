@@ -52,6 +52,7 @@ const zh_CN: Dict = {
   'Release Notes': '发行说明',
   'Upgrading To v1.18': '升级到 v1.18',
   'Upgrading To v1.19': '升级到 v1.19',
+  'Upgrading To v1.20': '升级到 v1.20',
   'Compare With Laravel': '与 Laravel 对比',
   'Contribution Guide': '贡献指南',
   'Privacy Policy': '隐私政策',
