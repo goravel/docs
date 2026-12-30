@@ -90,20 +90,17 @@ err := facades.DB().Table("users").Pluck("email", &emails)
 
 ### Traversing Results
 
-You can use the `Each` method to traverse all results:
+The `Each` method retrieves rows in chunks of 1000 and passes them to the callback one at a time. Return an error from the callback to stop the iteration.
 
 ```go
-var products []Product
-err := facades.DB().Table("products").Each(func(rows []db.Row) error {
-  for _, row := range rows {
-    var product Product
-    if err := row.Scan(&product); err != nil {
-      return err
-    }
-
-    products = append(products, product)
+var emails []string
+err := facades.DB().Table("users").Each(func(row db.Row) error {
+  var user User
+  if err := row.Scan(&user); err != nil {
+    return err
   }
 
+  emails = append(emails, user.Email)
   return nil
 })
 ```
@@ -129,8 +126,52 @@ err := facades.DB().Table("products").Chunk(2, func(rows []db.Row) error {
 ```
 
 ::: warning
-When modifying records in the Chunk callback, it may result in records not being included in the chunked results.
+`Chunk` uses an offset to fetch each batch. If the callback updates or deletes rows that the query matches, rows can be skipped. Use [ChunkByID](#chunking-results-by-id) or `ChunkByIDDesc` instead.
 :::
+
+### Chunking Results by ID
+
+If your callback modifies the rows it receives, use `ChunkByID` instead. It pages by a unique column instead of an offset, so updating or deleting rows does not change which rows come next. The column defaults to `id`; pass a column name as the last argument to use another one.
+
+```go
+// app/services/invoice_service.go
+package services
+
+import (
+  "github.com/goravel/framework/contracts/database/db"
+
+  "goravel/app/facades"
+)
+
+type Invoice struct {
+  ID     uint   `db:"id"`
+  Status string `db:"status"`
+}
+
+func SendPendingInvoices() error {
+  return facades.DB().Table("invoices").
+    Where("status", "pending").
+    ChunkByID(100, func(rows []db.Row) error {
+      for _, row := range rows {
+        var invoice Invoice
+        if err := row.Scan(&invoice); err != nil {
+          return err
+        }
+
+        _, err := facades.DB().Table("invoices").
+          Where("id", invoice.ID).
+          Update("status", "sent")
+        if err != nil {
+          return err
+        }
+      }
+
+      return nil
+    })
+}
+```
+
+`ChunkByIDDesc` takes the same arguments and processes the rows in descending order. The column must be unique and included in the selected columns. Do not change the column in the callback. Any `OrderBy` set before the call is ignored because both methods order by the chunk column.
 
 ### Cursor
 

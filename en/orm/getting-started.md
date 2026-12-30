@@ -258,6 +258,9 @@ facades.Orm().Query().WithoutGlobalScopes("name").Get(&users)
 | BeginTransaction            | [Begin transaction](#transaction)                                             |
 | Commit                      | [Commit transaction](#transaction)                                            |
 | Context                     | [Inject Context](#inject-context)                                             |
+| Chunk                       | [Chunking Results](#chunking-results)                                         |
+| ChunkByID                   | [Chunking Results by ID](#chunking-results-by-id)                             |
+| ChunkByIDDesc               | [Chunking Results by ID](#chunking-results-by-id)                             |
 | Count                       | [Count](#count)                                                               |
 | Create                      | [Create](#create)                                                             |
 | CrossJoin                   | [Join](#join)                                                                 |
@@ -267,6 +270,7 @@ facades.Orm().Query().WithoutGlobalScopes("name").Get(&users)
 | Distinct                    | [Filter Repetition](#filter-repetition)                                       |
 | DoesntExist                 | [Exists](#exists)                                                             |
 | Driver                      | [Get Driver](#get-driver)                                                     |
+| Each                        | [Traversing Results](#traversing-results)                                     |
 | Exec                        | [Execute native update SQL](#execute-native-update-sql)                       |
 | Exists                      | [Exists](#exists)                                                             |
 | Find                        | [Query one or multiple lines by ID](#query-one-or-multiple-lines-by-id)       |
@@ -792,6 +796,123 @@ for row := range cursor {
   fmt.Println(user)
 }
 ```
+
+### Traversing Results
+
+The `Each` method retrieves rows in chunks of 1000 and passes them to the callback one at a time. Return an error from the callback to stop the iteration.
+
+```go
+// app/services/user_service.go
+package services
+
+import (
+  "github.com/goravel/framework/contracts/database/db"
+
+  "goravel/app/facades"
+  "goravel/app/models"
+)
+
+func ActiveUserEmails() ([]string, error) {
+  var emails []string
+
+  err := facades.Orm().Query().
+    Model(&models.User{}).
+    Where("active", true).
+    Each(func(row db.Row) error {
+      var user models.User
+      if err := row.Scan(&user); err != nil {
+        return err
+      }
+
+      emails = append(emails, user.Email)
+      return nil
+    })
+
+  return emails, err
+}
+```
+
+### Chunking Results
+
+The `Chunk` method retrieves rows in fixed-size batches and passes each batch to the callback. Set a stable order so the batches do not change between queries.
+
+```go
+// app/services/user_service.go
+package services
+
+import (
+  "github.com/goravel/framework/contracts/database/db"
+
+  "goravel/app/facades"
+  "goravel/app/models"
+)
+
+func ActiveUserEmails() ([]string, error) {
+  var emails []string
+
+  err := facades.Orm().Query().
+    Model(&models.User{}).
+    Where("active", true).
+    OrderBy("id").
+    Chunk(500, func(rows []db.Row) error {
+      for _, row := range rows {
+        var user models.User
+        if err := row.Scan(&user); err != nil {
+          return err
+        }
+
+        emails = append(emails, user.Email)
+      }
+
+      return nil
+    })
+
+  return emails, err
+}
+```
+
+::: warning
+`Chunk` and `Each` fetch each batch using an offset. If the callback updates or deletes rows that the query matches, rows can be skipped. Use `ChunkByID` or `ChunkByIDDesc` instead.
+:::
+
+### Chunking Results by ID
+
+The `ChunkByID` method pages by a unique column instead of an offset, so the callback can update or delete the rows it receives. It defaults to the `id` column. Pass a column name as the last argument to use another one.
+
+```go
+// app/services/invoice_service.go
+package services
+
+import (
+  "github.com/goravel/framework/contracts/database/db"
+
+  "goravel/app/facades"
+  "goravel/app/models"
+)
+
+func SendPendingInvoices() error {
+  return facades.Orm().Query().
+    Model(&models.Invoice{}).
+    Where("status", "pending").
+    ChunkByID(100, func(rows []db.Row) error {
+      for _, row := range rows {
+        var invoice models.Invoice
+        if err := row.Scan(&invoice); err != nil {
+          return err
+        }
+
+        invoice.Status = "sent"
+        if err := facades.Orm().Query().Save(&invoice); err != nil {
+          return err
+        }
+      }
+
+      return nil
+    })
+}
+```
+
+`ChunkByIDDesc` takes the same arguments and processes the rows in descending order. The column must be unique and included in the selected columns. Do not change the column in the callback. Any `OrderBy` set before the call is ignored because both methods order by the chunk column.
 
 ### Save Model
 

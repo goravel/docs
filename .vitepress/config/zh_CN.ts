@@ -162,14 +162,14 @@ function sidebarPrologue(): DefaultTheme.SidebarItem[] {
 }
 function sidebarUpgrade(): DefaultTheme.SidebarItem[] {
   return [{
+    text: "从 v1.19 升级到 v1.20",
+    link: 'v1.20'
+  }, {
     text: "从 v1.18 升级到 v1.19",
     link: 'v1.19'
   }, {
     text: "从 v1.17 升级到 v1.18",
     link: 'v1.18'
-  }, {
-    text: "从 v1.16 升级到 v1.17",
-    link: 'v1.17'
   }, {
     text: "历史",
     link: 'history'

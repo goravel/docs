@@ -90,20 +90,17 @@ err := facades.DB().Table("users").Pluck("email", &emails)
 
 ### 遍历结果
 
-可以使用 `Each` 方法遍历所有结果：
+`Each` 方法每次获取 1000 行，并将它们逐行传递给回调函数。在回调函数中返回错误可以停止遍历。
 
 ```go
-var products []Product
-err := facades.DB().Table("products").Each(func(rows []db.Row) error {
-  for _, row := range rows {
-    var product Product
-    if err := row.Scan(&product); err != nil {
-      return err
-    }
-
-    products = append(products, product)
+var emails []string
+err := facades.DB().Table("users").Each(func(row db.Row) error {
+  var user User
+  if err := row.Scan(&user); err != nil {
+    return err
   }
 
+  emails = append(emails, user.Email)
   return nil
 })
 ```
@@ -129,8 +126,52 @@ err := facades.DB().Table("products").Chunk(2, func(rows []db.Row) error {
 ```
 
 ::: warning
-当在 Chunk 的回调中的修改记录时，可能会导致记录未包含在分块结果中。
+`Chunk` 使用偏移量获取每一批数据。如果回调函数更新或删除了查询匹配的行，可能会跳过一些行。请改用 [ChunkByID](#按-id-分块结果) 或 `ChunkByIDDesc`。
 :::
+
+### 按 ID 分块结果
+
+如果回调函数需要修改它收到的行，请使用 `ChunkByID`。它按唯一列分页，而不是使用偏移量，因此更新和删除操作不会改变下一批数据。列默认为 `id`；将列名作为最后一个参数传入，可以使用其他列。
+
+```go
+// app/services/invoice_service.go
+package services
+
+import (
+  "github.com/goravel/framework/contracts/database/db"
+
+  "goravel/app/facades"
+)
+
+type Invoice struct {
+  ID     uint   `db:"id"`
+  Status string `db:"status"`
+}
+
+func SendPendingInvoices() error {
+  return facades.DB().Table("invoices").
+    Where("status", "pending").
+    ChunkByID(100, func(rows []db.Row) error {
+      for _, row := range rows {
+        var invoice Invoice
+        if err := row.Scan(&invoice); err != nil {
+          return err
+        }
+
+        _, err := facades.DB().Table("invoices").
+          Where("id", invoice.ID).
+          Update("status", "sent")
+        if err != nil {
+          return err
+        }
+      }
+
+      return nil
+    })
+}
+```
+
+`ChunkByIDDesc` 接受相同的参数，但按降序处理行。分块列必须是唯一的，并且包含在查询选择的列中。不要在回调函数中修改分块列。调用前设置的任何 `OrderBy` 都会被忽略，因为这两个方法都按分块列排序。
 
 ### 游标
 

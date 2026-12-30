@@ -258,6 +258,9 @@ facades.Orm().Query().WithoutGlobalScopes("name").Get(&users)
 | BeginTransaction            | [手动开始事务](#事务)                 |
 | Commit                      | [提交事务](#事务)                   |
 | Context                     | [注入 Context](#注入-context)     |
+| Chunk                       | [分块结果](#分块结果)                   |
+| ChunkByID                   | [按 ID 分块结果](#按-id-分块结果)         |
+| ChunkByIDDesc               | [按 ID 分块结果](#按-id-分块结果)         |
 | Count                       | [计数](#计数)                     |
 | Create                      | [创建数据](#创建)                   |
 | CrossJoin                   | [Join 查询](#join-查询)           |
@@ -267,6 +270,7 @@ facades.Orm().Query().WithoutGlobalScopes("name").Get(&users)
 | Distinct                    | [过滤重复](#过滤重复)                 |
 | DoesntExist                 | [数据是否存在](#数据是否存在)             |
 | Driver                      | [获取当前驱动](#获取当前驱动)             |
+| Each                        | [遍历结果](#遍历结果)                   |
 | Exec                        | [执行原生更新 SQL](#执行原生更新-sql)     |
 | Exists                      | [数据是否存在](#数据是否存在)             |
 | Find                        | [查询一条或多条数据](#根据-id-查询单条或多条数据) |
@@ -791,6 +795,123 @@ for row := range cursor {
   fmt.Println(user)
 }
 ```
+
+### 遍历结果
+
+`Each` 方法每次获取 1000 行，并将它们逐行传递给回调函数。在回调函数中返回错误可以停止遍历。
+
+```go
+// app/services/user_service.go
+package services
+
+import (
+  "github.com/goravel/framework/contracts/database/db"
+
+  "goravel/app/facades"
+  "goravel/app/models"
+)
+
+func ActiveUserEmails() ([]string, error) {
+  var emails []string
+
+  err := facades.Orm().Query().
+    Model(&models.User{}).
+    Where("active", true).
+    Each(func(row db.Row) error {
+      var user models.User
+      if err := row.Scan(&user); err != nil {
+        return err
+      }
+
+      emails = append(emails, user.Email)
+      return nil
+    })
+
+  return emails, err
+}
+```
+
+### 分块结果
+
+`Chunk` 方法按固定大小获取数据块，并将每个数据块传递给回调函数。请设置稳定的排序，以免每次查询的数据块发生变化。
+
+```go
+// app/services/user_service.go
+package services
+
+import (
+  "github.com/goravel/framework/contracts/database/db"
+
+  "goravel/app/facades"
+  "goravel/app/models"
+)
+
+func ActiveUserEmails() ([]string, error) {
+  var emails []string
+
+  err := facades.Orm().Query().
+    Model(&models.User{}).
+    Where("active", true).
+    OrderBy("id").
+    Chunk(500, func(rows []db.Row) error {
+      for _, row := range rows {
+        var user models.User
+        if err := row.Scan(&user); err != nil {
+          return err
+        }
+
+        emails = append(emails, user.Email)
+      }
+
+      return nil
+    })
+
+  return emails, err
+}
+```
+
+::: warning
+`Chunk` 和 `Each` 使用偏移量获取每一批数据。如果回调函数更新或删除了查询匹配的行，可能会跳过一些行。请改用 `ChunkByID` 或 `ChunkByIDDesc`。
+:::
+
+### 按 ID 分块结果
+
+`ChunkByID` 方法按唯一列分页，而不是使用偏移量，因此回调函数可以更新或删除它收到的行。默认使用 `id` 列。将列名作为最后一个参数传入，可以使用其他列。
+
+```go
+// app/services/invoice_service.go
+package services
+
+import (
+  "github.com/goravel/framework/contracts/database/db"
+
+  "goravel/app/facades"
+  "goravel/app/models"
+)
+
+func SendPendingInvoices() error {
+  return facades.Orm().Query().
+    Model(&models.Invoice{}).
+    Where("status", "pending").
+    ChunkByID(100, func(rows []db.Row) error {
+      for _, row := range rows {
+        var invoice models.Invoice
+        if err := row.Scan(&invoice); err != nil {
+          return err
+        }
+
+        invoice.Status = "sent"
+        if err := facades.Orm().Query().Save(&invoice); err != nil {
+          return err
+        }
+      }
+
+      return nil
+    })
+}
+```
+
+`ChunkByIDDesc` 接受相同的参数，但按降序处理行。分块列必须是唯一的，并且包含在查询选择的列中。不要在回调函数中修改分块列。调用前设置的任何 `OrderBy` 都会被忽略，因为这两个方法都按分块列排序。
 
 ### 更新
 
