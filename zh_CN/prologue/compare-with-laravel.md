@@ -4,7 +4,9 @@ aside: false
 
 # 与 Laravel 对比
 
-Goravel 沿用了 Laravel 的结构，因此概念、门面以及大部分方法名都是相通的。 下表展示了同一件事在两个框架中的写法，如果其中一方没有该功能，会在表中注明。
+Goravel 沿用了 Laravel 的结构，因此概念、门面以及大部分方法名都是相通的。 下面的表格先展示同一件事在 Laravel 和 Goravel 中的写法，再对比 Goravel 与 [Laravel Go](https://laravel.com/go)（Laravel 官方团队推出的 Go 框架）。
+
+## 与 Laravel 对比
 
 | 功能 | <Brand laravel /> Laravel | <Brand goravel /> Goravel |
 | --- | --- | --- |
@@ -45,3 +47,43 @@ Goravel 沿用了 Laravel 的结构，因此概念、门面以及大部分方法
 | [通知](../digging-deeper/notifications.md) | `Notification::send($user, new OrderShipped())` | `facades.Notification().Send(user, &notifications.OrderShipped{})` |
 | [广播](../digging-deeper/broadcasting.md) | `Broadcast::channel('channel', ...)` | `facades.Broadcast().Channel("channel", ...)` |
 | Livewire | `<livewire:counter />` | <Brand goravel no /> 暂未支持 |
+
+## 与 Laravel Go 对比
+
+Laravel Go 是 Laravel 官方团队推出的 Go 框架，于 2026 年 12 月发布 Beta 版。Goravel 是一个独立项目。Laravel Go 直接构建在 `net/http` 之上，通过 `context.Context` 传递依赖。Goravel 在 Gin 或 Fiber 之上使用门面和服务容器。两者的导入路径也不同：Laravel Go 使用 `go.laravel.com/`，Goravel 使用 `github.com/goravel/framework/`。
+
+### 概览
+
+| 方面 | <Brand laravel /> Laravel Go | <Brand goravel /> Goravel |
+| --- | --- | --- |
+| 维护者 | Laravel 团队 | Goravel 社区 |
+| 状态 | Beta | 稳定版 |
+| HTTP 基础 | `net/http` | Gin（默认）或 Fiber |
+| 依赖传递 | 通过 `context.Context` 传递 | 门面和服务容器 |
+| ORM | 内置 ORM，使用普通结构体 | 通过 `facades.Orm()` 使用 GORM |
+| 数据库 | PostgreSQL、MySQL、MariaDB、SQLite | PostgreSQL、MySQL、SQL Server、SQLite |
+| 队列 | 数据库、Redis、SQS | `sync`、database、Redis、Kafka |
+| Inertia | 新应用内置 | 官方 `goravel/inertia` 扩展包 |
+| 持久化工作流 | 内置 | <Brand goravel no /> 未内置 |
+| gRPC | <Brand laravel no /> 未内置 | `facades.Grpc()` |
+| Telemetry | <Brand laravel no /> 未内置 | `facades.Telemetry()` |
+| 命令行 | `laravel` | `go run . artisan` |
+
+### 常见任务
+
+下表展示了同一件事在两个 Go 框架中的写法。
+
+| 功能 | <Brand laravel /> Laravel Go | <Brand goravel /> Goravel |
+| --- | --- | --- |
+| [路由](../the-basics/routing.md) | `route.Get("/users", users.Index)` | `facades.Route().Get("/", controller.Index)` |
+| [表单验证](../the-basics/validation.md) | `r.Validate[StorePost]()` | `ctx.Request().ValidateRequest(&storePost)` |
+| [缓存](../digging-deeper/cache.md) | `cache.Put(r, "key", "value", time.Minute)` | `facades.Cache().Put("key", "value", time.Minute)` |
+| [数据库](../database/getting-started.md) | `db.Select[models.User](r, "select * from users")` | `facades.DB().Table("users").Get(&users)` |
+| [ORM](../orm/getting-started.md) | `model.Find[models.User](r, id)` | `facades.Orm().Query().Find(&user, 1)` |
+| [队列](../digging-deeper/queues.md) | `queue.Dispatch(r, jobs.SendEmail{})` | `facades.Queue().Job(&jobs.SendEmail{}, []queue.Arg{}).Dispatch()` |
+| [数据库迁移](../database/migrations.md) | `laravel migrate` | `go run . artisan migrate` |
+| [邮件](../digging-deeper/mail.md) | `mail.To(customer).Send(r, mails.OrderShipped{Order: order})` | `facades.Mail().To([]string{"user@example.com"}).Send()` |
+| [用户认证](../security/authentication.md) | `auth.Attempt(r, email, password, remember)` | `facades.Auth(ctx).Login(&user)` |
+| [任务调度](../digging-deeper/task-scheduling.md) | `s.Command("emails:send").Daily()` | `facades.Schedule().Command("emails:send").Daily()` |
+| [测试](../testing/getting-started.md) | `tests.New(t).Get("/tasks").AssertOK()` | `s.Http(s.T()).Get("/tasks")` |
+| [Inertia](../the-basics/vite.md#inertia) | `inertia.Render("Welcome")` | `facades.Inertia().Render(ctx, "Welcome", nil)` |
